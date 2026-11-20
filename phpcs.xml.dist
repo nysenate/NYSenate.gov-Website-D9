@@ -8,6 +8,8 @@
   <arg name="extensions" value="inc,install,module,php,profile,test,theme,info,txt,md,yml,twig"/>
   <!-- Incldues only custom code -->
   <exclude-pattern>^(?!.*(\/(modules\/custom|profiles\/custom|themes\/custom))($|\/)).*$</exclude-pattern>
+  <!-- Test fixtures are raw data, not code. -->
+  <exclude-pattern>*/tests/fixtures/*</exclude-pattern>
 
   <config name="drupal_core_version" value="10"/>
 

@@ -27,8 +27,16 @@ function nys_theme_suggestions_page_alter(array &$suggestions, array $variables)
  */
 function nys_page_attachments_alter(array &$attachments) {
   $current_path = \Drupal::service('path.current')->getPath();
-  if (str_starts_with($current_path, '/senator-dashboard/')) {
-    $attachments['#attached']['library'][] = 'nys/senator-dashboard-global';
+  $matches = [
+    '/senator-dashboard/' => 'nys/senator-dashboard-global',
+    '/legislation/laws/' => 'nys/openleg',
+  ];
+  foreach ($matches as $match => $lib) {
+    if (str_starts_with($current_path, $match)) {
+      $attachments['#attached']['library'][] = 'nys/common';
+      $attachments['#attached']['library'][] = $lib;
+      return;
+    }
   }
 }
 

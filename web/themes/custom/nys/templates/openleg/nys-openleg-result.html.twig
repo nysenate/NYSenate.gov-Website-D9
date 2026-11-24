@@ -14,55 +14,61 @@
  */
 #}
 <div class="nys-openleg-statute-container">
-  {{ search }}
   {{ include('nys-openleg-result-head-breadcrumbs.html.twig') }}
-  {{ include('nys-openleg-result-head-nav.html.twig') }}
-  <div class="nys-openleg-result-tools">
-    {% if history %}
-      <div class="nys-openleg-history-container">
-        {{ history }}
-      </div>
-    {% endif %}
-    <div class="c-detail--social nys-openleg-result-share">
-      <h3 class="c-detail--subhead">Share</h3>
-      <ul>
-        <li>
-          <a target="_blank"
-             href="https://www.facebook.com/sharer/sharer.php?u={{ share_path }}"
-             class="c-detail--social-item facebook">
-            Facebook
-          </a>
-        </li>
-        <li class="twitter">
-          <a target="_blank"
-             href="https://twitter.com/intent/tweet?text=From @nysenate: {{ share_path }}">
-            <img src = "/modules/custom/nys_openleg/assets/twitter.svg" alt="Twitter icon"/>
-          </a>
-        </li>
-        <li>
-          <a href="{{ mail_link }}" class="c-detail--social-item email">Email</a>
-        </li>
-      </ul>
-    </div>
+  <div class="nys-openleg-head-container">
+    {{ include('nys-openleg-result-head-title.html.twig') }}
   </div>
-  <div class="nys-openleg-result-container">
-    <div class="nys-openleg-head-container">
-      {{ include('nys-openleg-result-head-title.html.twig') }}
-    </div>
 
-    <div class="nys-openleg-content-container">
-        <ul class="nys-openleg-items-container">
-          {% for val in list_items %}
-            {{ include('nys-openleg-result-item.html.twig', val) }}
-          {% endfor %}
-        </ul>
-      {% if entry_text %}
-      <div class="nys-openleg-result-text">{{ entry_text|raw }}</div>
-      {% endif %}
-    </div>
-    {% for key,item in debug %}
-    <h1>{{ key }}</h1>
-    <pre class="nys-openleg-debug-container">{{ dump(item) }}</pre>
-    {% endfor %}
-  </div>
+  {{ include('nys-openleg-result-head-nav.html.twig') }}
+  {% embed "nys:sidebar" with { sidebar: search } %}
+    {% block content %}
+      <div class="nys-openleg-result-tools">
+        {% if history %}
+          <div class="nys-openleg-history-container">
+            {{ history }}
+          </div>
+        {% endif %}
+        <div class="c-detail--social nys-openleg-result-share">
+          <h3 class="c-detail--subhead">Share</h3>
+          <ul>
+            <li>
+              <a target="_blank"
+                 href="https://www.facebook.com/sharer/sharer.php?u={{ share_path }}"
+                 class="c-detail--social-item facebook">
+                Facebook
+              </a>
+            </li>
+            <li class="twitter">
+              <a target="_blank"
+                 href="https://twitter.com/intent/tweet?text=From @nysenate: {{ share_path }}">
+                <img src = "/modules/custom/nys_openleg/assets/twitter.svg" alt="Twitter icon"/>
+              </a>
+            </li>
+            <li>
+              <a href="{{ mail_link }}" class="c-detail--social-item email">Email</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="nys-openleg-result-container">
+
+        <div class="nys-openleg-content-container">
+          <ul class="nys-openleg-items-container">
+            {% for val in list_items %}
+              {{ include('nys-openleg-result-item.html.twig', val) }}
+            {% endfor %}
+          </ul>
+          {% if entry_text %}
+            <div class="nys-openleg-result-text">{{ entry_text|raw }}</div>
+          {% endif %}
+        </div>
+        {% for key,item in debug %}
+          <h1>{{ key }}</h1>
+          <pre class="nys-openleg-debug-container">{{ dump(item) }}</pre>
+        {% endfor %}
+      </div>
+
+    {% endblock %}
+  {% endembed %}
+
 </div>

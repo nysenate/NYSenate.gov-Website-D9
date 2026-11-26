@@ -1,0 +1,198 @@
+// Mixins - Spacing
+// Use these mixins to setup base spacing custom properties and utility classes.
+
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:math';
+@use 'sass:meta';
+@use './breakpoints';
+@use './base';
+
+// Custom Properties
+// The following mixins generate custom properties for spacing scales.
+
+/// NEW: Spacing scale mixin similar to type-scale for direct category/size access
+/// @param {String} $category - The optional category (default, layout, padding, content)
+/// @param {String} $size - The size identifier, or the first argument when category is omitted
+/// @param {String} $prefix - The prefix to use for the CSS custom properties
+@mixin spacing-scale(
+  $category: null,
+  $size: null,
+  $prefix: base.$property-prefix
+) {
+  @if $size == null {
+    $size: $category;
+    $category: null;
+  }
+
+  @if $prefix != '' {
+    $prefix: $prefix + '-';
+  }
+
+  @if $category == null {
+    padding: var(--#{$prefix}space-#{$size});
+  } @else {
+    padding: var(--#{$prefix}space-#{$category}-#{$size});
+  }
+}
+
+/// Converts the map to preserve category structure like typography
+/// This now maintains the category structure instead of flattening it
+///
+/// @access private
+///
+/// @param {Map} $input-map - The size map with categories
+///   $spacing-scale: (
+///     category1: (
+///       size1: (
+///         breakpoint1: pixelValue,
+///         breakpoint2: pixelValue,
+///       ),
+///       size2: ( ... ),
+///     ),
+///     category2: ( ... ),
+///   );
+/// @return {Map} - The converted map grouped by breakpoint
+
+@function convert-spacing-map($input-map) {
+  $output-map: ();
+
+  @each $category, $sizes in $input-map {
+    $first-size: list.nth(map.keys($sizes), 1);
+    $first-value: map.get($sizes, $first-size);
+
+    @if meta.type-of($first-value) != 'map' {
+      $breakpoints: $sizes;
+      $sizes: (
+              $category: $breakpoints,
+      );
+      $category: '__uncategorized';
+    }
+
+    @each $size, $breakpoints in $sizes {
+      @each $breakpoint, $value in $breakpoints {
+        $size-map: (
+                $size: (
+                        math.div($value, 16),
+                        $value,
+                ),
+        );
+
+        @if $category == null {
+          $output-map: map.deep-merge(
+                  $output-map,
+                  (
+                          $breakpoint: $size-map,
+                  )
+          );
+        } @else {
+          $output-map: map.deep-merge(
+                  $output-map,
+                  (
+                          $breakpoint: (
+                                  $category: $size-map,
+                          ),
+                  )
+          );
+        }
+      }
+    }
+  }
+
+  @return $output-map;
+}
+
+/// UPDATED: This mixin generates CSS custom properties with category support
+/// Now includes category in the CSS variable name like typography system
+///
+/// @access public
+///
+/// @param {Map} $map - The size map
+/// @param {String} $prefix - The prefix to use for the CSS custom properties
+///
+/// @example scss - Usage
+///   @include spacing-scale-custom-props($spacing-map);
+///   @include spacing-scale-custom-props($spacing-map, 'theme-name');
+@mixin spacing-scale-custom-props($scale, $prefix: base.$property-prefix) {
+  $map: convert-spacing-map($scale);
+
+  @if $prefix != '' {
+    $prefix: $prefix + '-';
+  }
+
+  :root {
+    @each $breakpoint, $min-width in breakpoints.$grid-breakpoints {
+      $categories: map.get($map, $breakpoint);
+
+      @if $categories {
+        @if $min-width == 0 {
+          // px values with categories
+          @each $category, $sizes in $categories {
+            /* spacing: #{$category} */
+            @each $size, $value in $sizes {
+              @if $category == '__uncategorized' {
+                --#{$prefix}space-#{$size}: #{list.nth($value, 2)}px;
+              } @else {
+                --#{$prefix}space-#{$category}-#{$size}: #{list.nth(
+                    $value,
+                    2
+                  )}px;
+              }
+            }
+          }
+
+          // rem values with categories
+          @each $category, $sizes in $categories {
+            @each $size, $value in $sizes {
+              @if $category == '__uncategorized' {
+                --#{$prefix}space-rem-#{$size}: #{list.nth(
+                    $value,
+                    1
+                  )}rem; /* #{list.nth($value, 2)}px */
+              } @else {
+                --#{$prefix}space-rem-#{$category}-#{$size}: #{list.nth(
+                    $value,
+                    1
+                  )}rem; /* #{list.nth($value, 2)}px */
+              }
+            }
+          }
+        } @else {
+          @include breakpoints.bp-min($breakpoint) {
+            // px values with categories
+            @each $category, $sizes in $categories {
+              /* spacing: #{$category} */
+              @each $size, $value in $sizes {
+                @if $category == '__uncategorized' {
+                  --#{$prefix}space-#{$size}: #{list.nth($value, 2)}px;
+                } @else {
+                  --#{$prefix}space-#{$category}-#{$size}: #{list.nth(
+                      $value,
+                      2
+                    )}px;
+                }
+              }
+            }
+
+            // rem values with categories
+            @each $category, $sizes in $categories {
+              @each $size, $value in $sizes {
+                @if $category == '__uncategorized' {
+                  --#{$prefix}space-rem-#{$size}: #{list.nth(
+                      $value,
+                      1
+                    )}rem; /* #{list.nth($value, 2)}px */
+                } @else {
+                  --#{$prefix}space-rem-#{$category}-#{$size}: #{list.nth(
+                      $value,
+                      1
+                    )}rem; /* #{list.nth($value, 2)}px */
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

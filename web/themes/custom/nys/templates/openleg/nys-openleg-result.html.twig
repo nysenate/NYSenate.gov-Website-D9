@@ -32,42 +32,29 @@
     {% endblock %}
   {% endembed %}
   {{ include('nys-openleg-result-head-nav.html.twig') }}
-  {% embed "nys:sidebar" with { sidebar: search } %}
+  {% embed "nys:sidebar" with { sidebar: level != '1' ? search : NULL } %}
     {% block content %}
-      <div class="nys-openleg-result-tools">
-        {% if history %}
-          <div class="nys-openleg-history-container">
-            {{ history }}
-          </div>
-        {% endif %}
-        <div class="c-detail--social nys-openleg-result-share">
-          <h3 class="c-detail--subhead">Share</h3>
-          <ul>
-            <li>
-              <a target="_blank"
-                 href="https://www.facebook.com/sharer/sharer.php?u={{ share_path }}"
-                 class="c-detail--social-item facebook">
-                Facebook
-              </a>
-            </li>
-            <li class="twitter">
-              <a target="_blank"
-                 href="https://twitter.com/intent/tweet?text=From @nysenate: {{ share_path }}">
-                <img src = "/modules/custom/nys_openleg/assets/twitter.svg" alt="Twitter icon"/>
-              </a>
-            </li>
-            <li>
-              <a href="{{ mail_link }}" class="c-detail--social-item email">Email</a>
-            </li>
-          </ul>
+      {% if history %}
+        <div class="nys-openleg-history-container">
+          {{ history }}
         </div>
-      </div>
+      {% endif %}
       <div class="nys-openleg-result-container">
-
         <div class="nys-openleg-content-container">
-          <ul class="nys-openleg-items-container">
-            {% for val in list_items %}
-              {{ include('nys-openleg-result-item.html.twig', val) }}
+          <ul class="nys-openleg-items-container nys-openleg-items-container--{{ level }}">
+            {% for item in list_items %}
+              <li>
+                {% if (level === '0') %}
+                  {{ include("nys:law-type-card", { url: item.url, label: item.description }) }}
+                {% else %}
+                  {{ include("nys:law-teaser", {
+                    url: item.url,
+                    label: item.description,
+                    eyebrow: item.name,
+                  }) }}
+                {% endif %}
+              </li>
+
             {% endfor %}
           </ul>
           {% if entry_text %}

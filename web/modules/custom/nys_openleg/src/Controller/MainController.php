@@ -155,6 +155,7 @@ class MainController extends ControllerBase {
 
     // CONDITION ONE: all, or no book type.
     if ($book == 'all') {
+      $ret['#level'] = '0';
       // Just need title and a list of book types.
       $ret['#title'] = 'The Laws of New York';
       $ret['#title_parts'] = [$ret['#title']];
@@ -166,6 +167,7 @@ class MainController extends ControllerBase {
       $law_type = $book;
       $ret['#title'] = StatuteHelper::LAW_TYPE_NAMES[$book] ?? '';
       $ret['#title_parts'] = [$ret['#title']];
+      $ret['#level'] = '1';
       $ret['#list_items'] = array_map(
         function ($v) use ($base_share_path) {
           return [
@@ -179,6 +181,8 @@ class MainController extends ControllerBase {
     }
     // CONDITION THREE: not either of the other two conditions.
     else {
+      $ret['#level'] = '2';
+
       // Get the statute.  Consider any historical milestone being requested.
       $history = $this->request->request->get('history') ?: '';
       try {

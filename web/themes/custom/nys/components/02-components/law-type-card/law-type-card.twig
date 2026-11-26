@@ -1,0 +1,11 @@
+<div class="c-law-type-card">
+  {% if label %}
+    <h4 class="c-law-type-card__label">
+      {% if url %}
+        <a href="{{ url }}">{{ label }}</a>
+      {% else %}
+        {{ label }}
+      {% endif %}
+    </h4>
+  {% endif %}
+</div>

@@ -110,6 +110,12 @@ If a branch is created off of `main` with the naming convention `feature/JIRA-12
 the [PR workflow](.github/workflows/pantheon-deploy-multidev.yml) uses Pantheon's Push to Pantheon Action to create or update
 `pr-<number>`. Integrated Composer and Frontend Asset Builds are configured in [pantheon.yml](pantheon.yml);
 Pantheon installs PHP dependencies and builds `nysenate_theme` and `nys` with Node 22.
+GrumPHP's Git hooks use `scripts/grumphp-hook.sh` to skip checks when
+`PANTHEON_ENVIRONMENT` is nonempty. This prevents Pantheon's internal artifact commit
+from parsing the entire generated dependency diff and exhausting PHP memory.
+Local hooks still run normally and propagate failures; direct GrumPHP commands are unchanged.
+After pulling this configuration change, run `ddev exec vendor/bin/grumphp git:init`
+to regenerate existing local hooks.
 New Multidevs clone only the database from `PANTHEON_MULTIDEV_CLONE_ENV` (`--no-files`).
 The Action handles creation and Git deployment with `skip_build_tools: true` and `clone_files: false`;
 this remains a GitHub Actions workflow, not the Pantheon GitHub Application integration.

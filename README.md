@@ -105,17 +105,11 @@ not, click the button that says "track info" - you may need to do this a couple 
 * Run `drush sapi-i` to re-index and watch for any errors.
 * If the re-index times out you can pick it back up where it left off by running `drush sapi-i` again.
 
-## Github Actions
+## GitHub Actions
 If a branch is created off of `main` with the naming convention `feature/JIRA-1234`, upon creating a pull request,
 the [PR workflow](.github/workflows/pantheon-deploy-multidev.yml) uses Pantheon's Push to Pantheon Action to create or update
 `pr-<number>`. Integrated Composer and Frontend Asset Builds are configured in [pantheon.yml](pantheon.yml);
 Pantheon installs PHP dependencies and builds `nysenate_theme` and `nys` with Node 22.
-GrumPHP's Git hooks use `scripts/grumphp-hook.sh` to skip checks when
-`PANTHEON_ENVIRONMENT` is nonempty. This prevents Pantheon's internal artifact commit
-from parsing the entire generated dependency diff and exhausting PHP memory.
-Local hooks still run normally and propagate failures; direct GrumPHP commands are unchanged.
-After pulling this configuration change, run `ddev exec vendor/bin/grumphp git:init`
-to regenerate existing local hooks.
 New Multidevs clone only the database from `PANTHEON_MULTIDEV_CLONE_ENV` (`--no-files`).
 The Action handles creation and Git deployment with `skip_build_tools: true` and `clone_files: false`;
 this remains a GitHub Actions workflow, not the Pantheon GitHub Application integration.
@@ -125,7 +119,23 @@ source over SFTP after the push. Subsequent pushes reuse the database and refres
 Before cache and accessibility tests run, CI checks the remote Git revision and requires Terminus to confirm a
 successful workflow for that commit (up to 20 minutes). An unchanged rerun can reuse its prior successful build.
 
-This is a WIP platform-build trial. Inspect Pantheon's build logs and deployed revision before accepting the result;
-an available URL or green deployment status alone is not proof of a successful current build.
-The manual Dev artifact workflow has not yet been migrated: do not merge/promote the native build configuration or
-run that workflow against it until the Dev deployment path is reconciled. The current `main` configuration is unchanged.
+Additional workflows manage deployment, refreshes, cleanup, and visual testing:
+
+* [Manual Dev deployment](.github/workflows/pantheon-deploy-dev-manual.yml) pushes `main` source to Pantheon Dev with
+  Push to Pantheon, then verifies `master` and waits for commit-specific build success. It does not clone content
+  or replace Dev's private settings.
+* [Dev refresh](.github/workflows/pantheon-refresh-dev.yml) runs at 06:00 UTC daily and can also be dispatched
+  manually. It clones only Live's database, rebuilds caches, and truncates `accum%`, `watchdog%`, and `migrate%` tables
+  through remote Drush. It shares a concurrency group with Dev deployment so they cannot overlap.
+* [Training refresh](.github/workflows/pantheon-refresh-multidev.yml) replaces training code with an exact copy
+  of **Dev**, not Live, discarding training-only commits. After verifying the revision and successful Pantheon build,
+  it clones only Live's database. Existing training files and private configuration remain in place.
+* [PR cleanup](.github/workflows/pantheon-multidev-cleanup.yml) uses Terminus to delete only the closed PR's Multidev
+  and Git branch. An absent environment is a logged no-op; API/deletion failures fail the job.
+
+All explicit Terminus installation uses `pantheon-systems/terminus-github-actions@v1` with session caching disabled;
+the Push Action manages its own installation.
+
+Pantheon manages Composer scripts and dependency selection: Dev/Multidev include development dependencies;
+[Test/Live exclude them](https://docs.pantheon.io/guides/integrated-composer/dependencies).
+Production uses the approved Pantheon promotion process; none of these workflows deploys Test or Live.

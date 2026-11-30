@@ -64,20 +64,11 @@ jobs:
         working-directory: ${{ env.TEST_PATH }}
         run: npm ci
 
-      - name: Add SSH Key for Terminus
-        uses: webfactory/ssh-agent@v0.9.0
+      - name: Install and authenticate Terminus
+        uses: pantheon-systems/terminus-github-actions@v1
         with:
-          ssh-private-key: ${{ secrets.PANTHEON_SSH_PRIVATE_KEY }}
-
-      - name: Install verified Terminus
-        run: |
-          bash scripts/install-terminus.sh "$RUNNER_TEMP/terminus"
-          echo "$RUNNER_TEMP/terminus" >> "$GITHUB_PATH"
-
-      - name: Authenticate Terminus
-        env:
-          PANTHEON_MACHINE_TOKEN: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
-        run: "$RUNNER_TEMP/terminus/terminus auth:login --machine-token=\"$PANTHEON_MACHINE_TOKEN\""
+          pantheon-machine-token: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
+          disable-cache: true
 
       - name: Wake up the Pantheon site
         env:

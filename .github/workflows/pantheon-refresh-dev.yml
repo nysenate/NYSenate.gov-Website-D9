@@ -3,20 +3,23 @@ name: Pantheon Daily Dev Refresh
 on:
   schedule:
     - cron:  '0 6 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: pantheon-dev-${{ vars.PANTHEON_SITE }}
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      PANTHEON_SITE: ${{ vars.PANTHEON_SITE }}
 
     steps:
-      - name: Check out the trusted installation script
-        uses: actions/checkout@v4
-        with:
-          ref: main
-
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -29,23 +32,24 @@ jobs:
           ssh-private-key: ${{ secrets.PANTHEON_SSH_PRIVATE_KEY }}
 
       - name: Install and authenticate Terminus
-        run: |
-          bash scripts/install-terminus.sh "$RUNNER_TEMP/terminus"
-          echo "$RUNNER_TEMP/terminus" >> "$GITHUB_PATH"
-
-      - name: Authenticate Terminus
-        env:
-          PANTHEON_MACHINE_TOKEN: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
-        run: terminus auth:login --machine-token="$PANTHEON_MACHINE_TOKEN"
+        uses: pantheon-systems/terminus-github-actions@v1
+        with:
+          pantheon-machine-token: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
+          disable-cache: true
 
       - name: Refresh Dev Environment with a database from Live (no files)
         run: |
-          terminus env:clone-content ${{ vars.PANTHEON_SITE }}.live dev --yes --db-only
-          terminus drush ${{ vars.PANTHEON_SITE }}.dev cr
+          terminus env:clone-content "$PANTHEON_SITE.live" dev --yes --db-only
+          terminus drush "$PANTHEON_SITE.dev" -- cr
 
       - name: Truncate Tables that are not needed in dev
         run: |
-          tables=$(terminus drush ${{ vars.PANTHEON_SITE }}.dev sqlq -- "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'pantheon' AND (TABLE_NAME LIKE 'accum%' OR TABLE_NAME LIKE 'watchdog%' OR TABLE_NAME LIKE 'migrate%')")
-          tables=$(echo "$tables" | tr ' ' '\n')
-          echo -e "$tables"
-          echo "${tables[@]}" | parallel --jobs 16 terminus drush ${{ vars.PANTHEON_SITE }}.dev sqlq -- "\"truncate table {}\""
+          terminus drush "$PANTHEON_SITE.dev" -- php:eval '
+            $database = \Drupal::database();
+            foreach (["accum%", "watchdog%", "migrate%"] as $pattern) {
+              foreach ($database->schema()->findTables($pattern) as $table) {
+                echo "Truncating {$table}\n";
+                $database->truncate($table)->execute();
+              }
+            }
+          '

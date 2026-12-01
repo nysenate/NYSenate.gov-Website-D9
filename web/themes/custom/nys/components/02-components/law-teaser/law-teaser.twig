@@ -1,6 +1,11 @@
 <div class="c-law-teaser">
-  {% if meta %}<div class="c-law-teaser__meta">{{ meta }}</div>{% endif %}
-  {% if eyebrow %}<div class="c-law-teaser__eyebrow">{{ eyebrow }}</div>{% endif %}
+
+  {% if byline or eyebrow %}
+    <div class="c-law-teaser__meta">
+      {% if byline %}<div class="c-law-teaser__byline">{{ byline }}</div>{% endif %}
+      {% if eyebrow %}<div class="c-law-teaser__eyebrow">{{ eyebrow }}</div>{% endif %}
+    </div>
+  {% endif %}
   {% if label %}
     <h4 class="c-law-teaser__label">
       {% if url %}

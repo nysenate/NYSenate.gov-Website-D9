@@ -1,0 +1,43 @@
+@use 'partials' as *;
+
+.c-law-teaser {
+  padding-inline: var(--nys-space-layout-32);
+  padding-block: var(--nys-space-layout-32wide);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--nys-ff-sans);
+}
+
+.c-law-teaser__meta {
+  @include type-scale(heading, eybrow);
+  text-transform: uppercase;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.c-law-teaser__byline {
+  @include type-scale(heading, eybrow);
+  color: var(--nys-color-medium-gray);
+}
+
+.c-law-teaser__eyebrow {
+  font-weight: var(--nys-fw-semibold);
+  color: var(--nys-color-black-2);
+}
+
+.c-law-teaser__label {
+  @include type-scale(heading, card);
+  font-family: var(--nys-ff-serif-regular);
+  font-weight: var(--nys-fw-normal);
+
+  a {
+    color: var(--nys-color-dark-blue);
+  }
+}
+
+.c-law-teaser__text {
+  @include type-scale(body, small);
+  color: var(--nys-color-dark-gray);
+}

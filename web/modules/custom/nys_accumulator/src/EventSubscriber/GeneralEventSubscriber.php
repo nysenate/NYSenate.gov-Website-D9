@@ -2,6 +2,8 @@
 
 namespace Drupal\nys_accumulator\EventSubscriber;
 
+use Drupal\Core\Config\Config;
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -69,13 +71,21 @@ class GeneralEventSubscriber implements EventSubscriberInterface {
   protected EventInfoManager $infoManager;
 
   /**
+   * Local copy of nys_accumulator.settings.
+   *
+   * @var \Drupal\Core\Config\Config
+   */
+  protected Config $config;
+
+  /**
    * Constructs event subscriber.
    */
-  public function __construct(EventInfoManager $infoManager, Accumulator $accumulator, Slack $slack, EntityTypeManagerInterface $entityManager) {
+  public function __construct(EventInfoManager $infoManager, Accumulator $accumulator, Slack $slack, EntityTypeManagerInterface $entityManager, ConfigFactoryInterface $configFactory) {
     $this->accumulator = $accumulator;
     $this->infoManager = $infoManager;
     $this->slack = $slack;
     $this->entityManager = $entityManager;
+    $this->config = $configFactory->get('nys_accumulator.settings');
     $this->logger = $this->getLogger('nys_accumulator');
   }
 
@@ -296,12 +306,17 @@ class GeneralEventSubscriber implements EventSubscriberInterface {
 
     // Only act if this is a new submission.
     if ($submit->isNew()) {
-      // Set up the webform's info.
+      // Webforms don't use an event info plugin.  Set it up here.
       $info = [
         'form_id' => $submit->getWebform()->id(),
         'form_title' => $submit->getWebform()->get('title'),
         'form_values' => [],
       ];
+
+      // Include the target_only flag, if appropriate.
+      if (in_array($info['form_id'] ?? '', $this->config->get('target_only'))) {
+        $info['target_only'] = '1';
+      }
 
       // Get the owner.  This also populates 'stub'.
       $owner = $this->getWebformOwner($submit, $info);
@@ -351,8 +366,10 @@ class GeneralEventSubscriber implements EventSubscriberInterface {
           'webform.target_id' => $form->id(),
         ]);
       $node = current($nodes);
-      $owner = $this->entityManager->getStorage('taxonomy_term')
-        ->load($node->field_senator_multiref->target_id);
+      $owner = $node
+        ? $this->entityManager->getStorage('taxonomy_term')
+          ->load($node->field_senator_multiref->target_id)
+        : NULL;
       assert($owner instanceof Term);
       $stub = $node->field_title_stub?->value ?: $node->label();
     }
@@ -365,17 +382,17 @@ class GeneralEventSubscriber implements EventSubscriberInterface {
     // The stub will be the form id plus the owner's name.
     if (!$stub) {
       $tid = $submission->getElementData('tid');
-      if ($tid) {
-        try {
+      try {
+        if ($tid) {
           $owner = $this->entityManager->getStorage('taxonomy_term')
             ->load($tid);
-          assert($owner instanceof Term);
-          $stub = $form->id() . ' ' . $owner->label();
         }
-        catch (\Throwable) {
-          $stub = '';
-          $owner = NULL;
-        }
+        assert($owner instanceof Term);
+        $stub = $form->id() . ' ' . $owner->label();
+      }
+      catch (\Throwable) {
+        $stub = '';
+        $owner = NULL;
       }
     }
 

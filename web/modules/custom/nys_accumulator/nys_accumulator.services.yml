@@ -13,6 +13,7 @@ services:
       - '@nys_accumulator'
       - '@slack_messaging'
       - '@entity_type.manager'
+      - '@config.factory'
     tags:
       - { name: event_subscriber }
   nys_accumulator.event_info_generators:

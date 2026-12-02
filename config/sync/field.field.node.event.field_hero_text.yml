@@ -1,0 +1,24 @@
+uuid: 738840a7-ed4f-4526-a9b0-5433c451f179
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_hero_text
+    - filter.format.full_html
+    - node.type.event
+  module:
+    - text
+id: node.event.field_hero_text
+field_name: field_hero_text
+entity_type: node
+bundle: event
+label: 'Streaming Hero Text'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - full_html
+field_type: text_long

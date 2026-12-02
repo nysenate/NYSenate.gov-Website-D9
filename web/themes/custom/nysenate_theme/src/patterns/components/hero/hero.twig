@@ -2,7 +2,7 @@
 {{ attach_library('rain_theme/media') }}
 {% import '@nysenate_theme/icons/_icons-macro.twig' as icons %}
 
-<section class="hero {% if type == "senator" %} hero--senator{% if not is_senator_landing %} hero--senator-collapsed{% endif %}{% else %} hero--homepage{% endif %} {% if type == " default" %} hero--default{% endif %} {% if type == " press_conference" or type == " public_hearing" or type == " session" %}hero--public-hearing{% endif %}">
+<section class="hero {% if type == "senator" %} hero--senator{% if not is_senator_landing %} hero--senator-collapsed{% endif %}{% else %} hero--homepage{% endif %} {% if type == " default" %} hero--default{% endif %} {% if type == " press_conference" or type == " public_hearing" or type == " session" or type == " happening_now" %}hero--public-hearing{% endif %}">
   {% if type == "senator" %}
     {# start of senator hero #}
     <div class="l-header-region l-row l-row--hero c-senator-hero">
@@ -69,7 +69,7 @@
       {% endif %}
     </div>
     {# end of senator hero #}
-  {% elseif type == "press_conference" or type == "public_hearing" or type == "session" %}
+  {% elseif type == "press_conference" or type == "public_hearing" or type == "session" or type == "happening_now" %}
     <div class="l-header-region l-row c-hero">
       <div class="c-hero-livestream-wrapper">
         <div class="c-hero-livestream-video">
@@ -85,6 +85,14 @@
         </div>
         <div class="c-hero-livestream-data">
           <div class="c-hero-livestream-meta">
+            {% if type == "happening_now" %}
+              {# The event type label ("Happening Now") is the eyebrow; the
+                 event's own title links to the event. #}
+              <p class="c-hero-livestream-eyebrow">{{ title }}</p>
+              <h3>
+                <a href="{{ url }}">{{ event_title }}</a>
+              </h3>
+            {% else %}
             <label>{{ 'Live Broadcast'|t }}</label>
             <h3>
               <a href="{{ url_calendar }}">
@@ -95,11 +103,17 @@
                 {% endif %}
               </a>
             </h3>
+            {% endif %}
             <div class="livestream-date">
               <span class="date-display-single">{{ date }}</span>
             </div>
           </div>
           <div class="c-hero-livestream-description">
+            {% if type == "happening_now" %}
+              {% if hero_text %}
+                <div class="c-hero-livestream-summary">{{ hero_text }}</div>
+              {% endif %}
+            {% else %}
             <div>
               {{ "Live floor proceedings of the New York State Senate,
                         taking place at the NY State Capitol
@@ -130,6 +144,7 @@
               <a href="/user/register">
                 {{ "NYSenate.gov."|t }}</a>
             </div>
+            {% endif %}
           </div>
         </div>
       </div>

@@ -201,7 +201,8 @@ function nysenate_theme_preprocess_block_content__microsite_contact(&$variables)
     ->load($id);
 
   if (isset($senator->name->value) && !empty($senator->name->value)) {
-    $variables['title'] = $senator->name->value . '\'s';
+    $text = $senator->name->value ?? '';
+    $variables['title'] = $text . "'" . (str_ends_with(strtolower($text), 's') ? '' : 's');
   }
 
   if ($contact_type == 'full') {

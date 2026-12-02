@@ -55,12 +55,13 @@ third_party_settings:
         - field_teleconference_id_number
         - field_image_main
         - field_feature_image
+        - field_hero_text
         - body
         - field_attachment
       label: Content
       region: content
       parent_name: ''
-      weight: 3
+      weight: 4
       format_type: fieldset
       format_settings:
         classes: 'group-event-content field-group-fieldset'
@@ -75,7 +76,7 @@ third_party_settings:
       label: 'Social Sharing'
       region: content
       parent_name: ''
-      weight: 5
+      weight: 6
       format_type: fieldset
       format_settings:
         classes: 'group-social-sharing field-group-fieldset'
@@ -90,7 +91,7 @@ third_party_settings:
       label: Discoverability
       region: content
       parent_name: ''
-      weight: 6
+      weight: 7
       format_type: fieldset
       format_settings:
         classes: 'group-discoverability field-group-fieldset'
@@ -149,14 +150,13 @@ third_party_settings:
     group_video_settings:
       children:
         - field_video_status
-        - field_hero_text
         - field_ustream
         - field_video_redirect
         - field_yt
       label: 'Event Video Settings'
       region: content
       parent_name: ''
-      weight: 4
+      weight: 5
       format_type: fieldset
       format_settings:
         classes: 'group-video-settings field-group-fieldset'
@@ -187,7 +187,7 @@ mode: default
 content:
   body:
     type: text_textarea_with_summary
-    weight: 14
+    weight: 13
     region: content
     settings:
       rows: 9
@@ -210,7 +210,7 @@ content:
     third_party_settings: {  }
   field_attachment:
     type: inline_entity_form_complex
-    weight: 15
+    weight: 14
     region: content
     settings:
       form_mode: inline_entity
@@ -247,7 +247,7 @@ content:
     third_party_settings: {  }
   field_event_online_link:
     type: link_default
-    weight: 7
+    weight: 5
     region: content
     settings:
       placeholder_url: ''
@@ -273,7 +273,7 @@ content:
             selector: ''
   field_event_place:
     type: options_select
-    weight: 6
+    weight: 4
     region: content
     settings: {  }
     third_party_settings: {  }
@@ -282,10 +282,11 @@ content:
     weight: 1
     region: content
     settings: {  }
-    third_party_settings: {  }
+    third_party_settings:
+      conditional_fields: {  }
   field_feature_image:
     type: media_library_widget
-    weight: 13
+    weight: 11
     region: content
     settings:
       media_types: {  }
@@ -299,32 +300,17 @@ content:
     third_party_settings: {  }
   field_hero_text:
     type: text_textarea
-    weight: 31
+    weight: 12
     region: content
     settings:
       rows: 5
       placeholder: ''
     third_party_settings:
       conditional_fields:
-        f09f74cb-d548-4d29-af47-0ea1d41ad0e4:
+        ad9f3e1b-19c2-4eb9-9350-5a392e3bbd55:
           entity_type: node
           bundle: event
-          dependee: group_video_settings
-          settings:
-            state: visible
-            condition: value
-            grouping: AND
-            values_set: 1
-            value: ''
-            values: {  }
-            value_form: {  }
-            effect: show
-            effect_options: {  }
-            selector: ''
-        172639a0-557b-408d-ac2c-d1f94d3773de:
-          entity_type: node
-          bundle: event
-          dependee: field_video_status
+          dependee: field_event_type
           settings:
             state: visible
             reset: false
@@ -335,13 +321,13 @@ content:
             values: {  }
             value_form:
               -
-                value: streaming_live_now
+                value: happening_now
             effect: show
             effect_options: {  }
             selector: ''
   field_image_main:
     type: media_library_widget
-    weight: 12
+    weight: 10
     region: content
     settings:
       media_types: {  }
@@ -358,7 +344,7 @@ content:
     third_party_settings: {  }
   field_location:
     type: address_default
-    weight: 9
+    weight: 7
     region: content
     settings:
       wrapper_type: details
@@ -389,7 +375,7 @@ content:
     third_party_settings: {  }
   field_meeting_location:
     type: string_textfield
-    weight: 8
+    weight: 6
     region: content
     settings:
       size: 60
@@ -436,7 +422,7 @@ content:
     third_party_settings: {  }
   field_teleconference_id_number:
     type: string_textfield
-    weight: 11
+    weight: 9
     region: content
     settings:
       size: 60
@@ -462,7 +448,7 @@ content:
             selector: ''
   field_teleconference_number:
     type: string_textfield
-    weight: 10
+    weight: 8
     region: content
     settings:
       size: 60
@@ -539,7 +525,7 @@ content:
     third_party_settings: {  }
   status:
     type: boolean_checkbox
-    weight: 7
+    weight: 8
     region: content
     settings:
       display_label: true

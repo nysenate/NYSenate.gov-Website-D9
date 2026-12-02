@@ -922,9 +922,10 @@ function nysenate_theme_preprocess_block__views_block__homepage_hero_homepage_he
         'event_title' => $node->getTitle(),
         'url' => $node->toUrl()->toString(),
         // "Happening now" events replace the default session description with
-        // the streaming hero text, or the body summary (or the body trimmed
-        // to 300 characters) when that field is empty.
-        'body' => $type == 'happening_now' ? nysenate_theme_hero_text($node) : NULL,
+        // the streaming hero text. Left blank, the box shows no text.
+        'hero_text' => $type == 'happening_now' && $node->hasField('field_hero_text') && !$node->get('field_hero_text')->isEmpty()
+          ? $node->get('field_hero_text')->view(['label' => 'hidden'])
+          : NULL,
       ];
     }
     else {
@@ -997,30 +998,6 @@ function nysenate_theme_preprocess_block__views_block__homepage_hero_homepage_he
 
   // Invalidate cache tags on views:homepage_hero.
   $variables['#cache']['tags'][] = 'views:homepage_hero';
-}
-
-/**
- * Builds the text for the homepage streaming hero of a "happening now" event.
- *
- * @param \Drupal\node\NodeInterface $node
- *   The event node.
- *
- * @return array|null
- *   A render array: field_hero_text if filled, otherwise the body summary (or
- *   the body trimmed to 300 characters). NULL when the event has neither.
- */
-function nysenate_theme_hero_text(NodeInterface $node): ?array {
-  if ($node->hasField('field_hero_text') && !$node->get('field_hero_text')->isEmpty()) {
-    return $node->get('field_hero_text')->view(['label' => 'hidden']);
-  }
-  if ($node->hasField('body') && !$node->get('body')->isEmpty()) {
-    return $node->get('body')->view([
-      'label' => 'hidden',
-      'type' => 'text_summary_or_trimmed',
-      'settings' => ['trim_length' => 300],
-    ]);
-  }
-  return NULL;
 }
 
 /**

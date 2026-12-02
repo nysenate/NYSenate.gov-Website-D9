@@ -110,7 +110,9 @@
           </div>
           <div class="c-hero-livestream-description">
             {% if type == "happening_now" %}
-              <div class="c-hero-livestream-summary">{{ body }}</div>
+              {% if hero_text %}
+                <div class="c-hero-livestream-summary">{{ hero_text }}</div>
+              {% endif %}
             {% else %}
             <div>
               {{ "Live floor proceedings of the New York State Senate,

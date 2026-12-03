@@ -1,0 +1,14 @@
+<div class="c-revision{{ is_most_recent ? '' : ' c-revision--historical' }}">
+  <p class="c-revision__status">
+    {% if is_most_recent %}
+      {{ 'Viewing most recent revision (from @date)'|t({'@date': current}) }}
+    {% else %}
+      {{ 'Viewing historical revision (from @date)'|t({'@date': current}) }}
+    {% endif %}
+  </p>
+  {% if not is_most_recent and latest_url %}
+    <a class="c-revision__latest" href="{{ latest_url }}">
+      {{ 'View most recent revision (@date)'|t({'@date': latest}) }}
+    </a>
+  {% endif %}
+</div>

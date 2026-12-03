@@ -1,0 +1,26 @@
+{#
+/**
+ * @file
+ * Theme override for the OpenLeg history (revision) selection form.
+ *
+ * Form elements are passed into components as slots so the Form API still
+ * controls names, values and validation. Remaining children (form_build_id,
+ * form_id, form_token) are printed last so the form submits correctly.
+ *
+ * @see modules/custom/nys_openleg/templates/nys-openleg-history-form.html.twig
+ */
+#}
+{% embed 'nys:revision' with {
+  current: form.milestone['#current'],
+  latest: form.milestone['#latest'],
+  is_most_recent: form.milestone['#is_most_recent'],
+  latest_url: form.milestone['#latest_url'],
+} %}
+  {% block controls %}
+    {% embed 'nys:select-submit' %}
+      {% block select %}{{ form.history }}{% endblock %}
+      {% block button %}{{ form.actions.submit }}{% endblock %}
+    {% endembed %}
+  {% endblock %}
+{% endembed %}
+{{ form|without('milestone', 'history', 'actions') }}

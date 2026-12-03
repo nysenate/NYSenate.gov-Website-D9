@@ -1,0 +1,22 @@
+@use 'partials' as *;
+
+.c-revision {
+  padding-block: var(--nys-space-layout-24sm);
+  padding-inline: var(--nys-space-layout-32xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nys-space-gap-medium);
+  background: var(--nys-color-dash-grey-2);
+  border-left: 2px solid var(--nys-color-green);
+}
+
+.c-revision__status {
+  @include type-scale(heading, history);
+  font-family: var(--nys-ff-serif-regular);
+}
+
+.c-revision__latest {
+  @include type-scale(body, small);
+  font-family: var(--nys-ff-sans);
+  color: var(--nys-color-dark-blue);
+}

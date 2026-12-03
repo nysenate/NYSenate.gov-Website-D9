@@ -35,9 +35,7 @@
   {% embed "nys:sidebar" with { sidebar: level != '1' ? search : NULL } %}
     {% block content %}
       {% if history %}
-        <div class="nys-openleg-history-container">
-          {{ history }}
-        </div>
+        {{ history }}
       {% endif %}
       <div class="nys-openleg-result-container">
         {{ include ('nys:law-teaser-list', {

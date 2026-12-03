@@ -18,14 +18,20 @@ jobs:
       PANTHEON_SITE: ${{ vars.PANTHEON_SITE }}
 
     steps:
+      - name: Check out workflow scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: workflow-source
+          persist-credentials: false
+
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
         with:
           php-version: ${{ vars.PHP_VERSION }}
           extensions: gmp
 
       - name: Add SSH Key
-        uses: webfactory/ssh-agent@v0.9.0
+        uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
         with:
           ssh-private-key: ${{ secrets.PANTHEON_SSH_PRIVATE_KEY }}
 
@@ -33,18 +39,29 @@ jobs:
         run: 'printf "\nHost *.drush.in\n  StrictHostKeyChecking no\n" >> "$HOME/.ssh/config"'
 
       - name: Install and authenticate Terminus
-        uses: pantheon-systems/terminus-github-actions@v1
-        with:
-          pantheon-machine-token: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
-          disable-cache: true
+        env:
+          PANTHEON_MACHINE_TOKEN: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
+        run: |
+          bash workflow-source/scripts/install-terminus.sh "$RUNNER_TEMP/terminus-bin"
+          echo "$RUNNER_TEMP/terminus-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/terminus-bin/terminus" auth:login --machine-token="$PANTHEON_MACHINE_TOKEN"
 
       - name: Mirror the latest code from master into the training environment
+        id: previous
         shell: bash
         run: |
           remote=$(terminus connection:info "$PANTHEON_SITE.dev" --field=git_url)
-          git clone -o pantheon --branch master --single-branch "$remote" .
-          git push --force pantheon HEAD:refs/heads/training
+          git clone -o pantheon --branch master --single-branch "$remote" "$RUNNER_TEMP/training-repo"
+          cd "$RUNNER_TEMP/training-repo"
+          previous=$(git ls-remote pantheon refs/heads/training | cut -f1)
           expected=$(git rev-parse HEAD)
+          mode=changed
+          if [[ "$previous" == "$expected" ]]; then mode=unchanged; fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          # Exclude workflows started in the same second as the pre-push check.
+          echo "start=$(( $(date +%s) + 1 ))" >> "$GITHUB_OUTPUT"
+          sleep 1
+          git push --force pantheon HEAD:refs/heads/training
           actual=$(git ls-remote --exit-code pantheon refs/heads/training | cut -f1)
           if [[ "$actual" != "$expected" ]]; then
             echo "::error::Training does not match the copied Dev revision."
@@ -55,15 +72,9 @@ jobs:
         shell: bash
         timeout-minutes: 25
         run: |
-          expected=$(git rev-parse HEAD)
-          WAIT_LOG=$(mktemp "$RUNNER_TEMP/pantheon-workflow.XXXXXX")
-          trap 'rm -f -- "$WAIT_LOG"' EXIT
-          terminus workflow:wait "$PANTHEON_SITE.training" \
-            --commit="$expected" --start=1 --max=1200 2>&1 | tee "$WAIT_LOG"
-          if ! grep -Fq "completed successfully for commit $expected" "$WAIT_LOG"; then
-            echo "::error::Pantheon did not confirm a successful training workflow for the copied Dev revision."
-            exit 1
-          fi
+          expected=$(git -C "$RUNNER_TEMP/training-repo" rev-parse HEAD)
+          bash workflow-source/scripts/wait-for-pantheon-build.sh "$PANTHEON_SITE.training" \
+            "$expected" "${{ steps.previous.outputs.start }}" "${{ steps.previous.outputs.mode }}"
 
       - name: Refresh the training environment from live without files
         run: terminus env:clone-content "$PANTHEON_SITE.live" training --yes --db-only

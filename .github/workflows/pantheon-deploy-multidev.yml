@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   deploy_multidev:
-    if: startsWith(github.head_ref, 'feature/')
+    if: startsWith(github.head_ref, 'feature/') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,16 +27,55 @@ jobs:
       PANTHEON_MULTIDEV: pr-${{ github.event.pull_request.number }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP for Terminus
+        uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: ${{ vars.PHP_VERSION }}
+
+      - name: Install and authenticate Terminus
+        env:
+          PANTHEON_MACHINE_TOKEN: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
+        run: |
+          bash scripts/install-terminus.sh "$RUNNER_TEMP/terminus-bin"
+          echo "$RUNNER_TEMP/terminus-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/terminus-bin/terminus" auth:login --machine-token="$PANTHEON_MACHINE_TOKEN"
+
+      - name: Add Pantheon SSH key
+        uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PANTHEON_SSH_PRIVATE_KEY }}
+
+      - name: Record the previous revision
+        id: previous
+        shell: bash
+        run: |
+          printf '\nHost *.drush.in\n  StrictHostKeyChecking no\n' >> "$HOME/.ssh/config"
+          remote=$(terminus connection:info "$PANTHEON_SITE.dev" --field=git_url)
+          previous=$(git ls-remote "$remote" "refs/heads/$PANTHEON_MULTIDEV" | cut -f1)
+          environments=$(terminus multidev:list "$PANTHEON_SITE" --format=list)
+          expected=$(git rev-parse HEAD)
+          mode=changed
+          if [[ "$previous" == "$expected" ]] && printf '%s\n' "$environments" | grep -Fxq -- "$PANTHEON_MULTIDEV"; then
+            mode=unchanged
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          # Exclude workflows started in the same second as the pre-push check.
+          echo "start=$(( $(date +%s) + 1 ))" >> "$GITHUB_OUTPUT"
+          sleep 1
 
       - name: Push to Pantheon
-        uses: pantheon-systems/push-to-pantheon@0.9.7
+        uses: pantheon-systems/push-to-pantheon@3d790c6011304958b4b7ee18946581e7ff3bfcc1 # 0.9.7
         with:
           ssh_key: ${{ secrets.PANTHEON_SSH_PRIVATE_KEY }}
           machine_token: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
           site: ${{ vars.PANTHEON_SITE }}
           source_env: ${{ vars.PANTHEON_MULTIDEV_CLONE_ENV }}
           skip_build_tools: true
+          skip_terminus_install: true
           clone_files: false
 
       - name: Verify the pushed revision
@@ -72,17 +111,8 @@ jobs:
         shell: bash
         timeout-minutes: 25
         run: |
-          expected=$(git rev-parse HEAD)
-          WAIT_LOG=$(mktemp "$RUNNER_TEMP/pantheon-workflow.XXXXXX")
-          trap 'rm -f -- "$WAIT_LOG"' EXIT
-          # Include earlier workflows so rerunning an unchanged commit can reuse its successful build.
-          terminus workflow:wait "$PANTHEON_SITE.$PANTHEON_MULTIDEV" \
-            --commit="$expected" --start=1 --max=1200 2>&1 | tee "$WAIT_LOG"
-          # Terminus can exit zero on timeout or when it cannot find the workflow.
-          if ! grep -Fq "completed successfully for commit $expected" "$WAIT_LOG"; then
-            echo "::error::Pantheon did not confirm a successful workflow for the pushed revision. Inspect its build logs."
-            exit 1
-          fi
+          bash scripts/wait-for-pantheon-build.sh "$PANTHEON_SITE.$PANTHEON_MULTIDEV" \
+            "$(git rev-parse HEAD)" "${{ steps.previous.outputs.start }}" "${{ steps.previous.outputs.mode }}"
 
   # ---------------------------------------------------------------------------
   # Cache regression tests
@@ -112,31 +142,33 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
 
       - name: Setup PHP (required to run Terminus)
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
         with:
           php-version: ${{ vars.PHP_VERSION }}
 
       - name: Add the Pantheon SSH Key for the CI user
-        uses: webfactory/ssh-agent@v0.9.0
+        uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
         with:
           ssh-private-key: ${{ secrets.PANTHEON_SSH_PRIVATE_KEY }}
 
       - name: Install and authenticate Terminus
-        uses: pantheon-systems/terminus-github-actions@v1
-        with:
-          pantheon-machine-token: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
-          disable-cache: true
+        env:
+          PANTHEON_MACHINE_TOKEN: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
+        run: |
+          bash scripts/install-terminus.sh "$RUNNER_TEMP/terminus-bin"
+          echo "$RUNNER_TEMP/terminus-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/terminus-bin/terminus" auth:login --machine-token="$PANTHEON_MACHINE_TOKEN"
 
       - name: Set multidev environment name
         run: echo "PANTHEON_MULTIDEV=pr-${{ github.event.pull_request.number }}" >> $GITHUB_ENV
 
       - name: Remove 'cache-tests-passed' label if present (will be re-added on success)
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             try {
@@ -195,7 +227,7 @@ jobs:
         # suite are non-destructive re-saves, so a full rerun re-exercises real
         # cache invalidation behavior from scratch and is safe to repeat — a
         # genuine regression will fail again on the retry too.
-        uses: nick-fields/retry@v3
+        uses: nick-fields/retry@ce71cc2ab81d554ebbe88c79ab5975992d79ba08 # v3
         env:
           PANTHEON_TEST_UA: ${{ secrets.PANTHEON_TEST_UA }}
         with:
@@ -208,7 +240,7 @@ jobs:
 
       - name: Add 'cache-tests-passed' label to PR
         if: success()
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             await github.rest.issues.addLabels({
@@ -239,12 +271,12 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
 
       - name: Remove 'accessibility-tests-passed' label if present (will be re-added on success)
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             try {
@@ -276,7 +308,7 @@ jobs:
             --output /dev/null
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: '${{ env.TEST_PATH }}/.nvmrc'
           cache: npm
@@ -298,7 +330,7 @@ jobs:
 
       - name: Upload accessibility test report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: accessibility-report
           path: |
@@ -308,7 +340,7 @@ jobs:
 
       - name: Add 'accessibility-tests-passed' label to PR
         if: success()
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             await github.rest.issues.addLabels({
@@ -328,7 +360,7 @@ jobs:
     if: always() && needs.deploy_multidev.result != 'skipped'
     steps:
       - name: Post to a Slack channel
-        uses: slackapi/slack-github-action@v1.24.0
+        uses: slackapi/slack-github-action@e28cf165c92ffef168d23c5c9000cffc8a25e117 # v1.24.0
         with:
           channel-id: '${{ vars.SLACK_CHANNEL }}'
           slack-message: "@${{ github.actor }} PR #${{ github.event.pull_request.number }}: ${{ github.event.pull_request.html_url }}\nDeploy: ${{ needs.deploy_multidev.result }}\nCache tests: ${{ needs.run_cache_tests.result }}\nAccessibility tests: ${{ needs.run_accessibility_tests.result }}\nPantheon: https://pr-${{ github.event.pull_request.number }}-${{ vars.PANTHEON_SITE }}.pantheonsite.io"

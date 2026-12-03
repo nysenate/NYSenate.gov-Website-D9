@@ -20,13 +20,14 @@ jobs:
 
     steps:
       - name: Clone the github repo in the Github Action container
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           ref: ${{ env.PERCY_TARGET_BRANCH }}
+          persist-credentials: false
 
       - name: Setup PHP for Terminus
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
         with:
           php-version: ${{ vars.PHP_VERSION }}
           extensions: gmp
@@ -54,7 +55,7 @@ jobs:
         run: exit 1
 
       - name: Setup Node with the version set in .nvmrc
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: '${{ env.TEST_PATH }}.nvmrc'
           cache: 'npm'
@@ -65,10 +66,12 @@ jobs:
         run: npm ci
 
       - name: Install and authenticate Terminus
-        uses: pantheon-systems/terminus-github-actions@v1
-        with:
-          pantheon-machine-token: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
-          disable-cache: true
+        env:
+          PANTHEON_MACHINE_TOKEN: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
+        run: |
+          bash scripts/install-terminus.sh "$RUNNER_TEMP/terminus-bin"
+          echo "$RUNNER_TEMP/terminus-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/terminus-bin/terminus" auth:login --machine-token="$PANTHEON_MACHINE_TOKEN"
 
       - name: Wake up the Pantheon site
         env:
@@ -88,7 +91,7 @@ jobs:
       - name: Post to a Slack channel
         if: always()
         id: slack
-        uses: slackapi/slack-github-action@v1.24.0
+        uses: slackapi/slack-github-action@e28cf165c92ffef168d23c5c9000cffc8a25e117 # v1.24.0
         with:
           channel-id: '${{ vars.SLACK_CHANNEL }}'
           slack-message: "@${{ github.actor }} ran visual regression tests against ${{ inputs.BASE_URL }}. Percy results can be viewed at ${{ env.PERCY_REVIEW_URL }}."

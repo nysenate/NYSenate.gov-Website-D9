@@ -30,18 +30,53 @@ jobs:
 
     steps:
       - name: Check out the source branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.BRANCH }}
+          persist-credentials: false
+
+      - name: Setup PHP for Terminus
+        uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: ${{ vars.PHP_VERSION }}
+
+      - name: Install and authenticate Terminus
+        env:
+          PANTHEON_MACHINE_TOKEN: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
+        run: |
+          bash scripts/install-terminus.sh "$RUNNER_TEMP/terminus-bin"
+          echo "$RUNNER_TEMP/terminus-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/terminus-bin/terminus" auth:login --machine-token="$PANTHEON_MACHINE_TOKEN"
+
+      - name: Add Pantheon SSH key
+        uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PANTHEON_SSH_PRIVATE_KEY }}
+
+      - name: Record the previous revision
+        id: previous
+        shell: bash
+        run: |
+          printf '\nHost *.drush.in\n  StrictHostKeyChecking no\n' >> "$HOME/.ssh/config"
+          remote=$(terminus connection:info "$PANTHEON_SITE.dev" --field=git_url)
+          previous=$(git ls-remote --exit-code "$remote" refs/heads/master | cut -f1)
+          expected=$(git rev-parse HEAD)
+          mode=changed
+          if [[ "$previous" == "$expected" ]]; then mode=unchanged; fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          # Exclude workflows started in the same second as the pre-push check.
+          echo "start=$(( $(date +%s) + 1 ))" >> "$GITHUB_OUTPUT"
+          sleep 1
 
       - name: Push to Pantheon Dev
-        uses: pantheon-systems/push-to-pantheon@0.9.7
+        uses: pantheon-systems/push-to-pantheon@3d790c6011304958b4b7ee18946581e7ff3bfcc1 # 0.9.7
         with:
           ssh_key: ${{ secrets.PANTHEON_SSH_PRIVATE_KEY }}
           machine_token: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
           site: ${{ vars.PANTHEON_SITE }}
           target_env: dev
           skip_build_tools: true
+          skip_terminus_install: true
           clone_content: false
 
       - name: Verify the pushed Dev revision
@@ -58,20 +93,13 @@ jobs:
         shell: bash
         timeout-minutes: 25
         run: |
-          expected=$(git rev-parse HEAD)
-          WAIT_LOG=$(mktemp "$RUNNER_TEMP/pantheon-workflow.XXXXXX")
-          trap 'rm -f -- "$WAIT_LOG"' EXIT
-          terminus workflow:wait "$PANTHEON_SITE.dev" \
-            --commit="$expected" --start=1 --max=1200 2>&1 | tee "$WAIT_LOG"
-          if ! grep -Fq "completed successfully for commit $expected" "$WAIT_LOG"; then
-            echo "::error::Pantheon did not confirm a successful Dev workflow for the pushed revision. Inspect its build logs."
-            exit 1
-          fi
+          bash scripts/wait-for-pantheon-build.sh "$PANTHEON_SITE.dev" \
+            "$(git rev-parse HEAD)" "${{ steps.previous.outputs.start }}" "${{ steps.previous.outputs.mode }}"
 
       - name: Post to a Slack channel
         if: always()
         id: slack
-        uses: slackapi/slack-github-action@v1.24.0
+        uses: slackapi/slack-github-action@e28cf165c92ffef168d23c5c9000cffc8a25e117 # v1.24.0
         with:
           channel-id: '${{ vars.SLACK_CHANNEL }}'
           slack-message: "@${{ github.actor }} Pantheon Dev deployment: ${{ job.status }}.\nUsing Workflow: ${{ github.workflow }}\nPantheon: https://dev-${{ vars.PANTHEON_SITE }}.pantheonsite.io"

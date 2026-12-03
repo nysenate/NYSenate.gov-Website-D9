@@ -22,17 +22,25 @@ jobs:
       PANTHEON_MULTIDEV: pr-${{ github.event.pull_request.number }}
 
     steps:
+      - name: Check out workflow scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
         with:
           php-version: ${{ vars.PHP_VERSION }}
           extensions: gmp
 
       - name: Install and authenticate Terminus
-        uses: pantheon-systems/terminus-github-actions@v1
-        with:
-          pantheon-machine-token: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
-          disable-cache: true
+        env:
+          PANTHEON_MACHINE_TOKEN: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
+        run: |
+          bash scripts/install-terminus.sh "$RUNNER_TEMP/terminus-bin"
+          echo "$RUNNER_TEMP/terminus-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/terminus-bin/terminus" auth:login --machine-token="$PANTHEON_MACHINE_TOKEN"
 
       - name: Delete Pantheon Multidev
         shell: bash

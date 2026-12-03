@@ -86,6 +86,9 @@ ddev composer update --lock
 changes inside them. Review the patch and lockfile diffs, test the affected functionality,
 and include the related patch definitions/files and both lockfiles in the same change.
 Do not regenerate checksums just to bypass an unexpected patch integrity failure.
+The four local MR snapshots identify their upstream merge requests in `composer.json`;
+check those upstream issues when updating or removing them. Other local patches may
+contain project-specific adaptations.
 
 Normal `composer install` uses the existing patch lockfile without refreshing it. After
 pulling someone else's patch changes, use `ddev composer patches-repatch` to apply them
@@ -106,7 +109,7 @@ not, click the button that says "track info" - you may need to do this a couple 
 * If the re-index times out you can pick it back up where it left off by running `drush sapi-i` again.
 
 ## GitHub Actions
-If a branch is created off of `main` with the naming convention `feature/JIRA-1234`, upon creating a pull request,
+For same-repository branches named `feature/JIRA-1234`, upon creating a pull request,
 the [PR workflow](.github/workflows/pantheon-deploy-multidev.yml) uses Pantheon's Push to Pantheon Action to create or update
 `pr-<number>`. Integrated Composer and Frontend Asset Builds are configured in [pantheon.yml](pantheon.yml);
 Pantheon installs PHP dependencies and builds `nysenate_theme` and `nys` with Node 22.
@@ -116,8 +119,18 @@ this remains a GitHub Actions workflow, not the Pantheon GitHub Application inte
 Existing Multidevs must be in Git connection mode; review/preserve any SFTP code changes before switching modes.
 Stage File Proxy continues to supply public files on demand; only `private_settings.php` is copied from that same
 source over SFTP after the push. Subsequent pushes reuse the database and refresh that one settings file.
-Before cache and accessibility tests run, CI checks the remote Git revision and requires Terminus to confirm a
-successful workflow for that commit (up to 20 minutes). An unchanged rerun can reuse its prior successful build.
+Before cache and accessibility tests run, CI checks the remote Git revision and requires a successful
+`Sync code on <environment>` workflow for that commit. Changed pushes require a workflow started after the
+pre-push check; unchanged reruns reuse the latest matching workflow. Terminus can stop looking after about
+50 seconds if the workflow has not appeared, even though its completion timeout is 20 minutes. Missing,
+unrelated or failed workflows fail the job. In particular, if a new Multidev is created at the desired
+revision without a separate code sync, verification fails closed; inspect Pantheon's logs before proceeding.
+Other actors pushing to the same Pantheon branch outside these GitHub concurrency groups can still race CI.
+
+The PR tests check out the same merge revision as the deployment. They execute repository code with Pantheon
+credentials and the test user agent, so only trusted same-repository branches are eligible; fork PRs are skipped.
+The vendor action marks its GitHub deployment successful immediately after its push, before these additional
+checks and the settings copy. Use the complete GitHub workflow result, not that early deployment indicator.
 
 Additional workflows manage deployment, refreshes, cleanup, and visual testing:
 
@@ -133,8 +146,12 @@ Additional workflows manage deployment, refreshes, cleanup, and visual testing:
 * [PR cleanup](.github/workflows/pantheon-multidev-cleanup.yml) uses Terminus to delete only the closed PR's Multidev
   and Git branch. An absent environment is a logged no-op; API/deletion failures fail the job.
 
-All explicit Terminus installation uses `pantheon-systems/terminus-github-actions@v1` with session caching disabled;
-the Push Action manages its own installation.
+Workflows install Terminus 4.3.5 using a pinned SHA-256 and pin their direct actions to commits. The vendor
+Push Action has its own transitive action references, which are not pinned by this repository.
+Pantheon Git/SFTP host-key checking remains disabled by the vendor action and the existing SSH configuration:
+SSH server identity is not verified, exposing these connections to interception. Pantheon container keys can
+change; obtain fingerprints through an independently authenticated Pantheon channel and establish a rotation
+process before enforcing pinned host keys. `ssh-keyscan` alone is not authentication.
 
 Pantheon manages Composer scripts and dependency selection: Dev/Multidev include development dependencies;
 [Test/Live exclude them](https://docs.pantheon.io/guides/integrated-composer/dependencies).

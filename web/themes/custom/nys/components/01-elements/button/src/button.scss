@@ -1,6 +1,7 @@
 @use 'partials' as *;
 
 .u-button {
+  @include type-scale(body, small);
   appearance: none;
   background-color: #fff;
   border: none;
@@ -8,10 +9,9 @@
   color: var(--nys-color-button-blue);
   display: inline-block;
   font-family: var(--nys-ff-sans);
-  font-size: rem(12px);
   letter-spacing: 1px;
-  line-height: 1.5;
-  padding: 12px 20px;
+  padding-block: 12px;
+  padding-inline: 20px;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-transform: uppercase;
@@ -20,4 +20,9 @@
   &:hover {
     text-decoration-color: currentColor;
   }
+}
+
+.u-button--dark {
+  background-color: var(--nys-color-button-blue);
+  color: var(--nys-color-white);
 }

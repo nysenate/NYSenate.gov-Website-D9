@@ -17,7 +17,10 @@
   latest_url: form.milestone['#latest_url'],
 } %}
   {% block controls %}
-    {% embed 'nys:select-submit' %}
+    {% embed 'nys:select-submit' with {
+      label: form.history['#title']|render,
+      label_for: form.history['#id'],
+    } %}
       {% block select %}{{ form.history }}{% endblock %}
       {% block button %}{{ form.actions.submit }}{% endblock %}
     {% endembed %}

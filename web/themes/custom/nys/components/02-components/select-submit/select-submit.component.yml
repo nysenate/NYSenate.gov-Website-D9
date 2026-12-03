@@ -2,6 +2,16 @@ $schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.js
 name: Select Submit
 status: "experimental"
 description: A select element paired with a submit button.
+props:
+  type: object
+  properties:
+    label:
+      type: string
+      title: Label
+    label_for:
+      type: string
+      title: Label for
+      description: The select id.
 slots:
   select:
     title: Select

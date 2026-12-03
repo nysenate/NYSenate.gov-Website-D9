@@ -1,8 +1,11 @@
 <div class="c-select-submit">
-  <div class="c-select-submit__select">
-    {% block select %}{% endblock %}
-  </div>
-  <div class="c-select-submit__button">
-    {% block button %}{% endblock %}
+  <label class="c-select-submit__label" for="{{ label_for }}">{{ label }}</label>
+  <div class="c-select-submit__action">
+    <div class="c-select-submit__select">
+      {% block select %}{% endblock %}
+    </div>
+    <div class="c-select-submit__button">
+      {% block button %}{% endblock %}
+    </div>
   </div>
 </div>

@@ -70,10 +70,14 @@ class HistoryForm extends FormBase {
         '#options' => array_combine($dates, $dates),
         '#default_value' => $current,
         '#title' => $this->t('View historical revision as of:'),
+        '#title_display' => 'none',
       ],
       'actions' => [
         '#type' => 'actions',
         'submit' => [
+          // Submit elements render via #theme_wrappers (not #theme); this
+          // suggestion falls back to input__submit when no template exists.
+          '#theme_wrappers' => ['input__submit__nys_openleg_history'],
           '#type' => 'submit',
           '#value' => $this->t('View'),
         ],

@@ -1,0 +1,30 @@
+@use 'partials' as *;
+
+.c-law-teaser-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.c-law-teaser-list--0 {
+  gap: var(--nys-space-gap-small);
+
+  @include bp-min(sm) {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr))
+  }
+}
+
+.c-law-teaser-list--1 {
+  @include bp-min(sm) {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr))
+  }
+}
+
+.c-law-teaser-list--2 {
+
+}
+
+.c-law-teaser-list--1,
+.c-law-teaser-list--2 {
+  
+}

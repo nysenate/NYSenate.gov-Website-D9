@@ -1,0 +1,15 @@
+<ul class="c-law-teaser-list c-law-teaser-list--{{ level }}">
+  {% for item in list_items %}
+    <li>
+      {% if (level === '0') %}
+        {{ include("nys:law-type-card", { url: item.url, label: item.description }) }}
+      {% else %}
+        {{ include("nys:law-teaser", {
+          url: item.url,
+          label: item.description,
+          eyebrow: item.name,
+        }) }}
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

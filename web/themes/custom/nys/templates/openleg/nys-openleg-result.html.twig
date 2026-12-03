@@ -40,23 +40,11 @@
         </div>
       {% endif %}
       <div class="nys-openleg-result-container">
+        {{ include ('nys:law-teaser-list', {
+          level: level,
+          list_items: list_items,
+        }) }}
         <div class="nys-openleg-content-container">
-          <ul class="nys-openleg-items-container nys-openleg-items-container--{{ level }}">
-            {% for item in list_items %}
-              <li>
-                {% if (level === '0') %}
-                  {{ include("nys:law-type-card", { url: item.url, label: item.description }) }}
-                {% else %}
-                  {{ include("nys:law-teaser", {
-                    url: item.url,
-                    label: item.description,
-                    eyebrow: item.name,
-                  }) }}
-                {% endif %}
-              </li>
-
-            {% endfor %}
-          </ul>
           {% if entry_text %}
             <div class="nys-openleg-result-text">{{ entry_text|raw }}</div>
           {% endif %}

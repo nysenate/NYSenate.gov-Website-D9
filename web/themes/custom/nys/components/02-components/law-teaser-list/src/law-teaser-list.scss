@@ -1,9 +1,14 @@
 @use 'partials' as *;
 
 .c-law-teaser-list {
+  padding: 0;
   list-style: none;
   display: grid;
   grid-template-columns: 1fr;
+
+  > li {
+    margin: 0;
+  }
 }
 
 .c-law-teaser-list--0 {
@@ -16,7 +21,7 @@
 
 .c-law-teaser-list--1 {
   @include bp-min(sm) {
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr))
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr))
   }
 }
 
@@ -26,5 +31,21 @@
 
 .c-law-teaser-list--1,
 .c-law-teaser-list--2 {
-  
+  border: 2px solid var(--nys-color-dash-grey-2);
+  row-rule: 2px solid var(--nys-color-dash-grey-2);
+  @include bp-min(sm) {
+    column-rule: 2px solid var(--nys-color-dash-grey-2);
+  }
+
+  @supports not (row-rule: 1px solid black) {
+    background: var(--nys-color-dash-grey-2);
+    row-gap: 2px;
+    @include bp-min(sm) {
+      column-gap: 2px;
+    }
+
+    > li {
+      background: var(--nys-color-white);
+    }
+  }
 }

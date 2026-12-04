@@ -31,9 +31,12 @@
       </svg>
     {% endblock %}
   {% endembed %}
-  {{ include('nys-openleg-result-head-nav.html.twig') }}
   {% embed "nys:sidebar" with { sidebar: level != '1' ? search : NULL } %}
     {% block content %}
+      {{ include('nys:prev-next', {
+        previous: nav['previous'],
+        next: nav['next']
+      }) }}
       {% if history %}
         {{ history }}
       {% endif %}

@@ -1,0 +1,14 @@
+<ul class="c-prev-next">
+  {% if previous %}
+    <div class="c-prev-next__card">
+      <div class="c-prev-next__eyebrow">{{ 'Previous'|t }}</div>
+      <a href="{{ previous.url }}" class="c-prev-next__label">{{ [previous.name, previous.description]|join(': ') }}</a>
+    </div>
+  {% endif %}
+  {% if next %}
+    <div class="c-prev-next__card">
+      <div class="c-prev-next__eyebrow">{{ 'Next'|t }}</div>
+      <a href="{{ next.url }}" class="c-prev-next__label">{{ [next.name, next.description]|join(': ') }}</a>
+    </div>
+  {% endif %}
+</ul>

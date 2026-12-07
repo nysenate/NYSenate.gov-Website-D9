@@ -1,8 +1,8 @@
 {% import _self as buttons %}
-{% set classes = [
-  'u-button',
-
-] %}
+{% set classes = ['u-button'] %}
+{% if style %}
+  {% set classes = classes|merge(['u-button--' ~ style|clean_class]) %}
+{% endif %}
 
 {% macro button(label, attributes, type) %}
   <button {{ attributes|without('type') }} type="{{ type|default('button') }}">

@@ -43,10 +43,47 @@
         {{ history }}
       {% endif %}
       <div class="nys-openleg-result-container">
-        {{ include ('nys:law-teaser-list', {
-          level: level,
-          list_items: list_items,
-        }) }}
+        {% if level == '1' %}
+          {#
+            Filter, sort and jump run client-side (nys:chapter-search). The
+            server renders the default state: abbreviation order, a jump
+            target and back link on the first chapter for each letter.
+          #}
+          {% set letters = [] %}
+          {% for item in list_items %}
+            {% if item.name|first|upper not in letters %}
+              {% set letters = letters|merge([item.name|first|upper]) %}
+            {% endif %}
+          {% endfor %}
+          {% set count = list_items|length %}
+          {{ include('nys:chapter-search', {
+            id: 'law-chapters-search',
+            list_id: 'law-chapters',
+            nav_id: 'law-chapters-nav',
+            count_id: 'law-chapters-count',
+            jump_prefix: 'law-chapters-',
+          }, with_context = false) }}
+          {{ include('nys:alpha-nav', {
+            id: 'law-chapters-nav',
+            target_prefix: 'law-chapters-',
+            available: letters,
+          }, with_context = false) }}
+          <p id="law-chapters-count" class="c-chapter-search__count" role="status">
+            {%- trans %}Showing 1 Chapter{% plural count %}Showing {{ count }} Chapters{% endtrans -%}
+          </p>
+          {{ include('nys:law-teaser-list', {
+            level: level,
+            list_items: list_items,
+            id: 'law-chapters',
+            jump_prefix: 'law-chapters-',
+            jump_return: 'law-chapters-nav',
+          }, with_context = false) }}
+        {% else %}
+          {{ include ('nys:law-teaser-list', {
+            level: level,
+            list_items: list_items,
+          }, with_context = false) }}
+        {% endif %}
         <div class="nys-openleg-content-container">
           {% if entry_text %}
             <div class="nys-openleg-result-text">{{ entry_text|raw }}</div>

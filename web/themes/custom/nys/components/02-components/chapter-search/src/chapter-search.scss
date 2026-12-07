@@ -1,0 +1,112 @@
+@use 'partials' as *;
+
+.c-chapter-search {
+  margin-block-end: var(--nys-space-layout-40);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--nys-space-layout-20);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.c-chapter-search__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nys-space-8);
+  flex: 1 1 100%;
+
+  @include bp-min(sm) {
+    flex: 0 1 280px;
+  }
+}
+
+.c-chapter-search__label {
+  @include type-scale(body, label);
+  font-family: var(--nys-ff-sans);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--nys-color-medium-gray);
+}
+
+.c-chapter-search__control {
+  position: relative;
+}
+
+.c-chapter-search__icon {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 12px;
+  display: flex;
+  align-items: center;
+  color: var(--nys-color-button-blue);
+  pointer-events: none;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+// Element selectors outweigh the base theme's input[type=search] styles.
+input.c-chapter-search__input,
+select.c-chapter-search__select {
+  @include type-scale(body, small);
+  margin: 0;
+  inline-size: 100%;
+  block-size: 40px;
+  border: 1px solid var(--nys-color-dash-grey-1);
+  border-radius: 0;
+  background-color: var(--nys-color-white);
+  font-family: var(--nys-ff-sans);
+}
+
+input.c-chapter-search__input {
+  padding-block: 0;
+  padding-inline: 32px 12px;
+}
+
+select.c-chapter-search__select {
+  @include type-scale(body, button);
+  appearance: none;
+  padding-inline: 8px 32px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--nys-color-button-blue);
+}
+
+// Caret.
+.c-chapter-search__control--select::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 14px;
+  translate: 0 -25%;
+  border: 5px solid transparent;
+  border-block-start-color: var(--nys-color-black-2);
+  pointer-events: none;
+}
+
+.c-chapter-search__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--nys-space-layout-20);
+
+  .u-button {
+    @include type-scale(body, button);
+    block-size: 40px;
+    text-decoration: none;
+  }
+}
+
+// The live count sits below the alpha nav, outside the form, but belongs to
+// this component: its text is set by the behavior.
+.c-chapter-search__count {
+  @include type-scale(heading, history);
+  margin: 0;
+  margin-block-end: var(--nys-space-layout-32);
+  font-family: var(--nys-ff-serif-regular);
+  color: var(--nys-color-black-2);
+}

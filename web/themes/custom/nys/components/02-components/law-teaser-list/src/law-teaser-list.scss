@@ -8,7 +8,27 @@
 
   > li {
     margin: 0;
+    position: relative;
   }
+
+  // Jump targets clear the collapsed sticky header.
+  > li[id] {
+    scroll-margin-block-start: 160px;
+  }
+}
+
+// Shown on focus by core's .visually-hidden.focusable. Core forces
+// position: static !important; overlay instead so the card doesn't shift.
+.c-law-teaser-list__back.focusable:focus {
+  position: absolute !important;
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  z-index: 1;
+  padding: 4px 8px;
+  background: var(--nys-color-white);
+  font-family: var(--nys-ff-sans);
+  @include type-scale(body, button);
+  color: var(--nys-color-button-blue);
 }
 
 .c-law-teaser-list--0 {

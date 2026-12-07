@@ -1,0 +1,20 @@
+{% set label_id = id ~ '-label' %}
+<nav{{ attributes.addClass('c-alpha-nav').setAttribute('id', id).setAttribute('aria-labelledby', label_id).setAttribute('tabindex', '-1') }}>
+  <h2 class="c-alpha-nav__label" id="{{ label_id }}">
+    <span class="c-alpha-nav__icon" aria-hidden="true">
+      {{- source('@nys/images/icons/arrow-down.svg') -}}
+    </span>
+    {{ 'Jump to a letter'|t }}
+  </h2>
+  <ul class="c-alpha-nav__letters">
+    {% for letter in range('A', 'Z') %}
+      <li>
+        {% if letter in available|default([]) %}
+          <a class="c-alpha-nav__letter" href="#{{ target_prefix ~ letter|lower }}" data-letter="{{ letter }}">{{ letter }}</a>
+        {% else %}
+          <a class="c-alpha-nav__letter" aria-disabled="true" data-letter="{{ letter }}">{{ letter }}</a>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</nav>

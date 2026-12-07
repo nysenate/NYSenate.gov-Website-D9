@@ -1,6 +1,7 @@
 @use 'partials' as *;
 
 .c-keyword-search {
+  margin-block-end: 40px;
   display: flex;
   flex-direction: column;
   gap: var(--nys-space-layout-20);
@@ -72,4 +73,11 @@
   @include type-scale(body, button);
   inline-size: 100%;
   block-size: 40px;
+}
+
+.c-keyword-search__clear {
+  display: none;
+  @include bp-min(sm) {
+    display: block;
+  }
 }

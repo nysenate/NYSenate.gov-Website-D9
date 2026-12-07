@@ -42,7 +42,7 @@
             {{ include ('nys:law-teaser-list', {
               level: '2',
               list_items: results,
-            }) }}
+            }, with_context = false) }}
           {{ pager }}
         {% endif %}
       </div>
@@ -50,7 +50,6 @@
     {% block sidebar %}
       {% if term %}
         {{ search_form }}
-        {{ include('nys:icon-link', { url: url, label: 'Clear results'|t, icon: 'close' }) }}
       {% endif %}
     {% endblock %}
   {% endembed %}

@@ -19,6 +19,7 @@
   heading: 'Search all laws'|t,
   label: 'Keyword search'|t,
   label_for: search_term['#id'],
+  clear_url: search_term['#default_value'] is not empty ? form['#action'],
 } %}
   {% block input %}{{ form.search_form_container.search_term }}{% endblock %}
   {% block button %}{{ form.search_form_container.go }}{% endblock %}

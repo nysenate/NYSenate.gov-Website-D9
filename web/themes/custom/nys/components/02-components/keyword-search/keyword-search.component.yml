@@ -23,6 +23,12 @@ props:
       type: string
       title: Label for
       description: The id of the search input.
+    clear_url:
+      type: string
+      title: Clear URL
+      description: >
+        When set, a "Clear results" link to this URL is shown below the
+        button. Pass it only when there is a search term.
 slots:
   input:
     title: Input

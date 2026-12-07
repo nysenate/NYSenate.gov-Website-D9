@@ -14,4 +14,13 @@
   <div class="c-keyword-search__button">
     {% block button %}{% endblock %}
   </div>
+  {% if clear_url %}
+    <div class="c-keyword-search__clear">
+      {{ include('nys:icon-link', {
+        url: clear_url,
+        label: 'Clear results'|t,
+        icon: 'close',
+      }, with_context = false) }}
+    </div>
+  {% endif %}
 </div>

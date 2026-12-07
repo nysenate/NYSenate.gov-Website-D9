@@ -35,6 +35,9 @@
             {% endblock %}
           {% endembed %}
         {% endif %}
+        {% if not term %}
+          {{ search_form }}
+        {% endif %}
         {% if results is iterable and results|length > 0 %}
             {{ include ('nys:law-teaser-list', {
               level: '2',
@@ -45,8 +48,8 @@
       </div>
     {% endblock %}
     {% block sidebar %}
-      {{ search_form }}
       {% if term %}
+        {{ search_form }}
         {{ include('nys:icon-link', { url: url, label: 'Clear results'|t, icon: 'close' }) }}
       {% endif %}
     {% endblock %}

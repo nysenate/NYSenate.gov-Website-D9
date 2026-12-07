@@ -323,6 +323,7 @@ class MainController extends ControllerBase {
         $docLevelId = $item->result->docLevelId ?? '';
         $locationId = $item->result->locationId ?? '';
         $title = current($item->highlights->title ?? []) ?: ($item->result->title ?? '');
+        $activeDate = $item->result->activeDate ?? '';
 
         // To ensure presentation, these four data points must be populated.
         // Location could be empty.
@@ -335,6 +336,7 @@ class MainController extends ControllerBase {
             'name' => implode(' ', [$lawId, $docType, $docLevelId]),
             'description' => $title,
             'text' => $highlights ?? '',
+            'byline' => $activeDate,
             'url' => $url,
           ];
         }

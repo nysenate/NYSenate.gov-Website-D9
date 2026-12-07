@@ -1,0 +1,32 @@
+$schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
+name: Keyword Search
+status: "experimental"
+description: >
+  Keyword search form body: heading, labelled search input with an icon, and
+  a full width submit button. The input and button are slots so the Form API
+  keeps control of names, values and validation.
+props:
+  type: object
+  required:
+    - label
+    - label_for
+  properties:
+    heading:
+      type: string
+      title: Heading
+      description: Optional heading above the field.
+    label:
+      type: string
+      title: Label
+      description: The label text for the search input.
+    label_for:
+      type: string
+      title: Label for
+      description: The id of the search input.
+slots:
+  input:
+    title: Input
+    description: The search input element.
+  button:
+    title: Button
+    description: The submit button.

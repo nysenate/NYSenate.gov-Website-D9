@@ -1,0 +1,75 @@
+@use 'partials' as *;
+
+.c-keyword-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nys-space-layout-20);
+}
+
+.c-keyword-search__heading {
+  @include type-scale(body, label);
+  margin: 0;
+  font-family: var(--nys-ff-sans-bold);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--nys-color-black-2);
+}
+
+.c-keyword-search__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nys-space-8);
+}
+
+.c-keyword-search__label {
+  @include type-scale(body, label);
+  font-family: var(--nys-ff-sans);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--nys-color-medium-gray);
+}
+
+.c-keyword-search__control {
+  position: relative;
+
+  // The Form API wraps the input in a form item.
+  .form-item {
+    margin: 0;
+  }
+
+  // Element selector outweighs the base theme's input[type=search] styles.
+  input {
+    @include type-scale(body, small);
+    margin: 0;
+    inline-size: 100%;
+    block-size: 40px;
+    padding-block: 0;
+    padding-inline: 32px 12px;
+    border: 1px solid var(--nys-color-dash-grey-1);
+    border-radius: 0;
+    background-color: var(--nys-color-white);
+    font-family: var(--nys-ff-sans);
+  }
+}
+
+.c-keyword-search__icon {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 12px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  color: var(--nys-color-button-blue);
+  pointer-events: none;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+.c-keyword-search__button .u-button {
+  @include type-scale(body, button);
+  inline-size: 100%;
+  block-size: 40px;
+}

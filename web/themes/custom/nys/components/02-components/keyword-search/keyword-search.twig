@@ -1,0 +1,17 @@
+<div{{ attributes.addClass('c-keyword-search') }}>
+  {% if heading %}
+    <h2 class="c-keyword-search__heading">{{ heading }}</h2>
+  {% endif %}
+  <div class="c-keyword-search__item">
+    <label class="c-keyword-search__label" for="{{ label_for }}">{{ label }}</label>
+    <div class="c-keyword-search__control">
+      <span class="c-keyword-search__icon" aria-hidden="true">
+        {{- source('@nys/images/icons/search.svg') -}}
+      </span>
+      {% block input %}{% endblock %}
+    </div>
+  </div>
+  <div class="c-keyword-search__button">
+    {% block button %}{% endblock %}
+  </div>
+</div>

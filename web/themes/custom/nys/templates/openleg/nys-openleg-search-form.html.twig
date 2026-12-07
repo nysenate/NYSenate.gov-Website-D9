@@ -1,0 +1,26 @@
+{#
+/**
+ * @file
+ * Theme override for the OpenLeg statute search form.
+ *
+ * Form elements are passed into nys:keyword-search as slots so the Form API
+ * still controls names, values and validation. The legacy collapsible title
+ * is dropped. Remaining children (form_build_id, form_id, form_token) are
+ * printed last so the form submits correctly.
+ *
+ * @todo Add the law type select in phase 2.
+ *
+ * @see modules/custom/nys_openleg/templates/nys-openleg-search-form.html.twig
+ */
+#}
+{% set search_term = form.search_form_container.search_term %}
+{% embed 'nys:keyword-search' with {
+  attributes: create_attribute(),
+  heading: 'Search all laws'|t,
+  label: 'Keyword search'|t,
+  label_for: search_term['#id'],
+} %}
+  {% block input %}{{ form.search_form_container.search_term }}{% endblock %}
+  {% block button %}{{ form.search_form_container.go }}{% endblock %}
+{% endembed %}
+{{ form|without('title', 'search_form_container') }}

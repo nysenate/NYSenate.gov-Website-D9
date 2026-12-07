@@ -23,6 +23,19 @@ function nys_theme_suggestions_page_alter(array &$suggestions, array $variables)
 }
 
 /**
+ * Implements hook_theme_suggestions_HOOK_alter() for pager.
+ *
+ * Scopes the restyled pager to the openleg routes; other pagers on the site
+ * keep the nysenate_theme pager.
+ */
+function nys_theme_suggestions_pager_alter(array &$suggestions, array $variables) {
+  $route_name = \Drupal::routeMatch()->getRouteName() ?? '';
+  if (str_starts_with($route_name, 'nys_openleg.')) {
+    $suggestions[] = 'pager__nys_openleg';
+  }
+}
+
+/**
  * Implements hook_page_attachments_alter().
  */
 function nys_page_attachments_alter(array &$attachments) {

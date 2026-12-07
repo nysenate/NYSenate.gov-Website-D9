@@ -1,0 +1,26 @@
+$schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
+name: Pager
+status: "experimental"
+description: >
+  Previous / next chevrons and page numbers. Takes the variables of core's
+  pager template. Used by the pager--nys-openleg override only, so other site
+  pagers keep the base theme pager.
+props:
+  type: object
+  properties:
+    heading_id:
+      type: string
+      title: Heading ID
+      description: The id of the visually hidden heading that labels the nav.
+    items:
+      type: object
+      title: Items
+      description: Core pager items (previous, next, pages keyed by page number).
+    current:
+      type: [integer, 'null']
+      title: Current page
+      description: The current page number, one-based.
+    ellipses:
+      type: object
+      title: Ellipses
+      description: Core pager ellipses (previous, next).

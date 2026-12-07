@@ -1,0 +1,37 @@
+{% if items %}
+  <nav class="c-pager" role="navigation" aria-labelledby="{{ heading_id }}">
+    <h4 id="{{ heading_id }}" class="visually-hidden">{{ 'Pagination'|t }}</h4>
+    <ul class="c-pager__items">
+      {% if items.previous %}
+        <li class="c-pager__item">
+          <a class="c-pager__link c-pager__link--previous" href="{{ items.previous.href }}" rel="prev"{{ items.previous.attributes|without('href', 'title', 'rel') }}>
+            <span class="visually-hidden">{{ 'Previous page'|t }}</span>
+            <span class="c-pager__icon" aria-hidden="true">{{ source('@nys/images/icons/accordion-arrow.svg') }}</span>
+          </a>
+        </li>
+      {% endif %}
+      {% if ellipses.previous %}
+        <li class="c-pager__item c-pager__item--ellipsis" role="presentation">&hellip;</li>
+      {% endif %}
+      {% for key, item in items.pages %}
+        <li class="c-pager__item">
+          <a class="c-pager__link" href="{{ item.href }}"{{ item.attributes|without('href', 'title') }}>
+            <span class="visually-hidden">{{ current == key ? 'Current page'|t : 'Page'|t }}</span>
+            {{- key -}}
+          </a>
+        </li>
+      {% endfor %}
+      {% if ellipses.next %}
+        <li class="c-pager__item c-pager__item--ellipsis" role="presentation">&hellip;</li>
+      {% endif %}
+      {% if items.next %}
+        <li class="c-pager__item">
+          <a class="c-pager__link c-pager__link--next" href="{{ items.next.href }}" rel="next"{{ items.next.attributes|without('href', 'title', 'rel') }}>
+            <span class="visually-hidden">{{ 'Next page'|t }}</span>
+            <span class="c-pager__icon" aria-hidden="true">{{ source('@nys/images/icons/accordion-arrow.svg') }}</span>
+          </a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}

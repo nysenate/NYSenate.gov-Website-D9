@@ -50,6 +50,11 @@
   }
 }
 
+.c-chapter-search__icon--suffix {
+  inset-inline-start: auto;
+  inset-inline-end: 12px;
+}
+
 // Element selectors outweigh the base theme's input[type=search] styles.
 input.c-chapter-search__input,
 select.c-chapter-search__select {
@@ -75,18 +80,7 @@ select.c-chapter-search__select {
   text-transform: uppercase;
   letter-spacing: 1px;
   color: var(--nys-color-button-blue);
-}
-
-// Caret.
-.c-chapter-search__control--select::after {
-  content: '';
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: 14px;
-  translate: 0 -25%;
-  border: 5px solid transparent;
-  border-block-start-color: var(--nys-color-black-2);
-  pointer-events: none;
+  background-image: none;
 }
 
 .c-chapter-search__actions {

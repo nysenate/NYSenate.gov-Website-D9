@@ -3,7 +3,6 @@
 .c-alpha-nav {
   margin-block-end: var(--nys-space-layout-40);
   padding-block-end: var(--nys-space-layout-32);
-  border-block-end: 2px solid var(--nys-color-dash-grey-3);
   // Back links land here; clear the collapsed sticky header.
   scroll-margin-block-start: 160px;
 
@@ -41,14 +40,17 @@
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
 
   > li {
     margin: 0;
-    border-inline-start: 1px solid var(--nys-color-dash-grey-3);
+    margin-block-start: -2px;
+    margin-inline-end: -2px;
+    border: 2px solid var(--nys-color-dash-grey-3);
 
-    &:last-child {
-      border-inline-end: 1px solid var(--nys-color-dash-grey-3);
+    @include bp-min(xl) {
+      border-block-start: none;
+      border-block-end: none;
     }
   }
 }

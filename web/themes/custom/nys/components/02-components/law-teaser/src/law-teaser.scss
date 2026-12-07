@@ -39,6 +39,10 @@
 }
 
 .c-law-teaser__text {
-  @include type-scale(body, small);
-  color: var(--nys-color-dark-gray);
+  p {
+    margin: 0;
+    margin-block-end: var(--nys-space-2);
+    @include type-scale(body, small);
+    color: var(--nys-color-dark-gray);
+  }
 }

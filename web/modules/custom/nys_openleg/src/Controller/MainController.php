@@ -6,7 +6,6 @@ use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Form\FormBuilderInterface;
 use Drupal\Core\Pager\PagerManagerInterface;
-use Drupal\Core\Url;
 use Drupal\nys_openleg\StatuteHelper;
 use Drupal\nys_openleg_api\Service\Api;
 use Drupal\nys_openleg_api\Statute;
@@ -331,10 +330,11 @@ class MainController extends ControllerBase {
           // Create the data structure for the template.
           $url = StatuteHelper::baseUrl() . '/' .
             implode('/', array_filter([$lawId, $locationId]));
+          $highlights = implode('', array_map(fn(string $text): string => "<p>{$text}</p>", $item->highlights->text ?? []));
           $results[] = [
             'name' => implode(' ', [$lawId, $docType, $docLevelId]),
-            'title' => $title,
-            'snippets' => $item->highlights->text ?? [],
+            'description' => $title,
+            'text' => $highlights ?? '',
             'url' => $url,
           ];
         }

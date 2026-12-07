@@ -296,4 +296,19 @@ class EntryTextFormatterTest extends UnitTestCase {
     );
   }
 
+  /**
+   * Snippets join line breaks, keep <em> and escape everything else.
+   */
+  public function testFormatSnippet(): void {
+    $this->assertSame(
+      'may be invested by the comptroller pursuant to section ninety-eight-a of this article, and any <em>income</em>',
+      $this->formatter->formatSnippet('may be\ninvested by the comptroller pursuant to section ninety-eight-a of this\narticle, and any <em>income</em>')
+    );
+    $this->assertSame(
+      'a &lt;b&gt;x&lt;/b&gt; &amp; <em>tax</em>-free',
+      $this->formatter->formatSnippet('  a <b>x</b>\n  &  <EM>tax</EM>-free\\')
+    );
+    $this->assertSame('', $this->formatter->formatSnippet(''));
+  }
+
 }

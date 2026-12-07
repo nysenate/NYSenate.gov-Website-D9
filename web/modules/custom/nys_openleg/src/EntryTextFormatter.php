@@ -118,6 +118,38 @@ class EntryTextFormatter {
   }
 
   /**
+   * Formats a search highlight snippet as inline HTML.
+   *
+   * Snippets are fragments of the raw text, cut mid-line, with the search
+   * terms wrapped in <em> by OpenLeg. Line breaks are joined with a space and
+   * runs of spaces collapse to one. Everything except <em> is escaped.
+   *
+   * A fragment can start right after the backslash of a "\n", leaving a
+   * stray "n" on its first word (e.g. "nwith respect to"). That can't be told
+   * apart from a word that starts with "n", so it is left as is.
+   *
+   * @param string $snippet
+   *   One highlight fragment from OpenLeg search results.
+   *
+   * @return string
+   *   Safe inline HTML; only <em> elements.
+   */
+  public function formatSnippet(string $snippet): string {
+    $parts = preg_split('#(</?em>)#i', $snippet, -1, PREG_SPLIT_DELIM_CAPTURE);
+    $html = '';
+    foreach ($parts as $part) {
+      if (preg_match('#^<(/?)em>$#i', $part, $m)) {
+        $html .= '<' . $m[1] . 'em>';
+        continue;
+      }
+      // A fragment may also end on the backslash of a "\n".
+      $text = str_replace(self::LINE_SEPARATOR, ' ', rtrim($part, '\\'));
+      $html .= Html::escape(preg_replace('/\s+/', ' ', $text));
+    }
+    return trim($html);
+  }
+
+  /**
    * Splits raw entry text into typed blocks.
    *
    * @param string $raw

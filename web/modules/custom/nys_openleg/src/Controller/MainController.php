@@ -6,6 +6,7 @@ use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Form\FormBuilderInterface;
 use Drupal\Core\Pager\PagerManagerInterface;
+use Drupal\nys_openleg\EntryTextFormatter;
 use Drupal\nys_openleg\StatuteHelper;
 use Drupal\nys_openleg_api\Service\Api;
 use Drupal\nys_openleg_api\Statute;
@@ -64,12 +65,19 @@ class MainController extends ControllerBase {
   protected Api $openLegApi;
 
   /**
+   * The entry text formatter service.
+   *
+   * @var \Drupal\nys_openleg\EntryTextFormatter
+   */
+  protected EntryTextFormatter $entryTextFormatter;
+
+  /**
    * Constructor.
    *
    * Sets up the request and config objects, and configures the API
    * key to be used by ApiRequest objects.
    */
-  public function __construct(RequestStack $request, FormBuilderInterface $formBuilder, PagerManagerInterface $pager, Api $openLegApi, ImmutableConfig $openlegConfig) {
+  public function __construct(RequestStack $request, FormBuilderInterface $formBuilder, PagerManagerInterface $pager, Api $openLegApi, ImmutableConfig $openlegConfig, EntryTextFormatter $entryTextFormatter) {
     // Set the request context to the current request by default.
     $this->setRequest($request->getCurrentRequest());
 
@@ -84,6 +92,9 @@ class MainController extends ControllerBase {
 
     // Set the app config as a local reference.
     $this->config = $openlegConfig;
+
+    // Set the entry text formatter.
+    $this->entryTextFormatter = $entryTextFormatter;
   }
 
   /**
@@ -107,7 +118,8 @@ class MainController extends ControllerBase {
       $container->get('form_builder'),
       $container->get('pager.manager'),
       $container->get('openleg_api'),
-      $container->get('openleg_api.config')
+      $container->get('openleg_api.config'),
+      $container->get('nys_openleg.entry_text_formatter')
     );
   }
 
@@ -217,7 +229,10 @@ class MainController extends ControllerBase {
       // Set up some template variables.
       $ret['#title_parts'] = $statute->fullTitle();
       $ret['#title'] = implode(' ', $ret['#title_parts']);
-      $ret['#entry_text'] = $statute->text();
+      $ret['#entry_text'] = $this->entryTextFormatter->format(
+        $statute->text(TRUE),
+        $statute->detail->result()->docType ?? EntryTextFormatter::SECTION
+      );
 
       // Set the navigation references.
       $ret['#nav'] = array_map(
@@ -331,11 +346,14 @@ class MainController extends ControllerBase {
           // Create the data structure for the template.
           $url = StatuteHelper::baseUrl() . '/' .
             implode('/', array_filter([$lawId, $locationId]));
-          $highlights = implode('', array_map(fn(string $text): string => "<p>{$text}</p>", $item->highlights->text ?? []));
+          $highlights = implode('', array_map(
+            fn(string $text): string => '<p>' . $this->entryTextFormatter->formatSnippet($text) . '</p>',
+            $item->highlights->text ?? []
+          ));
           $results[] = [
             'name' => implode(' ', [$lawId, $docType, $docLevelId]),
             'description' => $title,
-            'text' => $highlights ?? '',
+            'text' => $highlights,
             'byline' => $activeDate,
             'url' => $url,
           ];

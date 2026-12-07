@@ -6,6 +6,7 @@
 .l-sidebar--has-sidebar {
   @include bp-min(sm) {
     grid-template-columns: 1fr minmax(20%, 280px);
+    column-gap: clamp(1rem, 10%, 120px);
   }
 }
 

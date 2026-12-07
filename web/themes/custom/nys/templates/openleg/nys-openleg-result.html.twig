@@ -33,7 +33,7 @@
   {% endembed %}
   {% embed "nys:sidebar" with { sidebar: level != '1' ? search : NULL } %}
     {% block content %}
-      {% if nav %}
+      {% if nav.previous or nav.next %}
       {{ include('nys:prev-next', {
         previous: nav['previous'],
         next: nav['next']

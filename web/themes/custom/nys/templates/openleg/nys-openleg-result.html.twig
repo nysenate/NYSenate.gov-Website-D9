@@ -86,7 +86,7 @@
         {% endif %}
         <div class="nys-openleg-content-container">
           {% if entry_text %}
-            <div class="nys-openleg-result-text">{{ entry_text|raw }}</div>
+            {{ include("nys:entry", { docType: doc_type, text: entry_text }, with_context = false) }}
           {% endif %}
         </div>
         {% for key,item in debug %}

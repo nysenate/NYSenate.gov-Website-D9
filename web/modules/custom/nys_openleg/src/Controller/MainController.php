@@ -6,6 +6,7 @@ use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Form\FormBuilderInterface;
 use Drupal\Core\Pager\PagerManagerInterface;
+use Drupal\Core\Render\Markup;
 use Drupal\nys_openleg\EntryTextFormatter;
 use Drupal\nys_openleg\StatuteHelper;
 use Drupal\nys_openleg_api\Service\Api;
@@ -227,12 +228,15 @@ class MainController extends ControllerBase {
       $parents = $statute->parents();
 
       // Set up some template variables.
+      $doc_type = $statute->detail->result()->docType ?? EntryTextFormatter::SECTION;
       $ret['#title_parts'] = $statute->fullTitle();
       $ret['#title'] = implode(' ', $ret['#title_parts']);
-      $ret['#entry_text'] = $this->entryTextFormatter->format(
+      // The formatter escapes all text, so its output is safe to print.
+      $ret['#entry_text'] = Markup::create($this->entryTextFormatter->format(
         $statute->text(TRUE),
-        $statute->detail->result()->docType ?? EntryTextFormatter::SECTION
-      );
+        $doc_type
+      ));
+      $ret['#doc_type'] = $doc_type;
 
       // Set the navigation references.
       $ret['#nav'] = array_map(

@@ -6,6 +6,7 @@ use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Form\FormBuilderInterface;
 use Drupal\Core\Pager\PagerManagerInterface;
+use Drupal\Core\Url;
 use Drupal\nys_openleg\StatuteHelper;
 use Drupal\nys_openleg_api\Service\Api;
 use Drupal\nys_openleg_api\Statute;
@@ -349,11 +350,14 @@ class MainController extends ControllerBase {
     return [
       '#theme' => 'nys_openleg_search_results',
       '#attached' => ['library' => ['nys_openleg/openleg']],
+      // Arbitrary law_type to get the top level link.
+      '#breadcrumbs' => StatuteHelper::breadcrumbs('MISC'),
       '#search_form' => $form,
       '#results' => $results,
       '#pager' => $use_pager ? ['#type' => 'pager'] : '',
       '#total' => $total,
       '#term' => $search_term,
+      '#url' => $form['#action'],
     ];
   }
 

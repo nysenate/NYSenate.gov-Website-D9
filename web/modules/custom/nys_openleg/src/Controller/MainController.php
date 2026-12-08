@@ -183,7 +183,7 @@ class MainController extends ControllerBase {
       $ret['#level'] = '0';
       // Just need title and a list of book types.
       $ret['#title'] = 'The Laws of New York';
-      $ret['#title_parts'] = [$ret['#title']];
+      $ret['#title_parts'] = [$ret['#title'], NULL, $this->t('Browse the laws of New York State.')];
       $ret['#list_items'] = $this->withLawTypeContent($law_types);
     }
     // CONDITION TWO: a list of book types.

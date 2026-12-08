@@ -93,6 +93,12 @@
           {% if entry_text %}
             {{ include("nys:entry", { docType: doc_type, text: entry_text }, with_context = false) }}
           {% endif %}
+          {% if nav.previous or nav.next %}
+            {{ include('nys:prev-next', {
+              previous: nav['previous'],
+              next: nav['next']
+            }) }}
+          {% endif %}
         </div>
         {% for key,item in debug %}
           <h1>{{ key }}</h1>

@@ -6,3 +6,6 @@ services:
       - { name: event_subscriber }
   nys_openleg.entry_text_formatter:
     class: Drupal\nys_openleg\EntryTextFormatter
+  nys_openleg.law_type_content:
+    class: Drupal\nys_openleg\LawTypeContent
+    arguments: ['@entity_type.manager']

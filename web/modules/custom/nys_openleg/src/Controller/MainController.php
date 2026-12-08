@@ -8,6 +8,7 @@ use Drupal\Core\Form\FormBuilderInterface;
 use Drupal\Core\Pager\PagerManagerInterface;
 use Drupal\Core\Render\Markup;
 use Drupal\nys_openleg\EntryTextFormatter;
+use Drupal\nys_openleg\LawTypeContent;
 use Drupal\nys_openleg\StatuteHelper;
 use Drupal\nys_openleg_api\Service\Api;
 use Drupal\nys_openleg_api\Statute;
@@ -73,12 +74,19 @@ class MainController extends ControllerBase {
   protected EntryTextFormatter $entryTextFormatter;
 
   /**
+   * The editable law type content.
+   *
+   * @var \Drupal\nys_openleg\LawTypeContent
+   */
+  protected LawTypeContent $lawTypeContent;
+
+  /**
    * Constructor.
    *
    * Sets up the request and config objects, and configures the API
    * key to be used by ApiRequest objects.
    */
-  public function __construct(RequestStack $request, FormBuilderInterface $formBuilder, PagerManagerInterface $pager, Api $openLegApi, ImmutableConfig $openlegConfig, EntryTextFormatter $entryTextFormatter) {
+  public function __construct(RequestStack $request, FormBuilderInterface $formBuilder, PagerManagerInterface $pager, Api $openLegApi, ImmutableConfig $openlegConfig, EntryTextFormatter $entryTextFormatter, LawTypeContent $lawTypeContent) {
     // Set the request context to the current request by default.
     $this->setRequest($request->getCurrentRequest());
 
@@ -96,6 +104,9 @@ class MainController extends ControllerBase {
 
     // Set the entry text formatter.
     $this->entryTextFormatter = $entryTextFormatter;
+
+    // Set the law type content.
+    $this->lawTypeContent = $lawTypeContent;
   }
 
   /**
@@ -120,7 +131,8 @@ class MainController extends ControllerBase {
       $container->get('pager.manager'),
       $container->get('openleg_api'),
       $container->get('openleg_api.config'),
-      $container->get('nys_openleg.entry_text_formatter')
+      $container->get('nys_openleg.entry_text_formatter'),
+      $container->get('nys_openleg.law_type_content')
     );
   }
 
@@ -172,14 +184,16 @@ class MainController extends ControllerBase {
       // Just need title and a list of book types.
       $ret['#title'] = 'The Laws of New York';
       $ret['#title_parts'] = [$ret['#title']];
-      $ret['#list_items'] = $law_types;
+      $ret['#list_items'] = $this->withLawTypeContent($law_types);
     }
     // CONDITION TWO: a list of book types.
     elseif (array_key_exists($book, $law_types)) {
       // Minimal breadcrumb.  Also, title and a list of books.
       $law_type = $book;
-      $ret['#title'] = StatuteHelper::LAW_TYPE_NAMES[$book] ?? '';
-      $ret['#title_parts'] = [$ret['#title']];
+      $content = $this->lawTypeContent->get($book);
+      $ret['#title'] = $content['name'] ?? StatuteHelper::LAW_TYPE_NAMES[$book] ?? '';
+      // The subtitle shows below the title, as the headline detail.
+      $ret['#title_parts'] = [$ret['#title'], NULL, $content['subtitle'] ?? NULL];
       $ret['#level'] = '1';
       $ret['#list_items'] = array_map(
         function ($v) use ($base_share_path) {
@@ -290,6 +304,48 @@ class MainController extends ControllerBase {
       'tags' => ['nys_openleg:laws'],
     ];
 
+    // Levels 0 and 1 show editable law type content.
+    if (in_array($ret['#level'], ['0', '1'], TRUE)) {
+      $ret['#cache']['tags'][] = LawTypeContent::CACHE_TAG;
+    }
+
+    return $ret;
+  }
+
+  /**
+   * Merges the editable law type content into the API law types.
+   *
+   * The API decides which law types exist. A term without a matching API type
+   * is skipped, and an API type without a term keeps its API values. Types
+   * with a term are listed first, in term weight order. The card and teaser
+   * title (description) comes from the term label, and the name from the
+   * term name.
+   *
+   * @param array $law_types
+   *   The law types from StatuteHelper::getLawTypes().
+   *
+   * @return array
+   *   The law types, each with added keys: text, button_label.
+   */
+  protected function withLawTypeContent(array $law_types): array {
+    $ret = [];
+    foreach ($this->lawTypeContent->byCode() as $code => $content) {
+      if (isset($law_types[$code])) {
+        $ret[$code] = [
+          'description' => $content['label'] ?? $content['name'],
+          'name' => $content['name'],
+          'text' => $content['text'],
+          'button_label' => $content['button_label'],
+        ] + $law_types[$code];
+      }
+    }
+    // Keep API types with no term (new type, unpublished term, typo in code).
+    foreach ($law_types as $code => $law_type) {
+      $ret[$code] ??= $law_type + [
+        'text' => NULL,
+        'button_label' => NULL,
+      ];
+    }
     return $ret;
   }
 

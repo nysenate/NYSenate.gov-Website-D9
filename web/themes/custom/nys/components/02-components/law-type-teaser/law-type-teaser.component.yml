@@ -1,3 +1,18 @@
 $schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
 name: Law Type Teaser
 status: "experimental"
+props:
+  type: object
+  properties:
+    url:
+      title: URL
+      type: string
+    label:
+      title: Label
+      type: string
+    text:
+      title: Text
+      type: [string, 'null']
+    button_label:
+      title: Byline
+      type: [string, 'null']

@@ -84,6 +84,11 @@
             list_items: list_items,
           }, with_context = false) }}
         {% endif %}
+        {% if level === '0' %}
+          {{ include("nys:law-type-list", {
+            list_items: list_items,
+          }) }}
+        {% endif %}
         <div class="nys-openleg-content-container">
           {% if entry_text %}
             {{ include("nys:entry", { docType: doc_type, text: entry_text }, with_context = false) }}

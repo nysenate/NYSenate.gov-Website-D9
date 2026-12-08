@@ -1,0 +1,63 @@
+uuid: 41dcc48f-65e7-445d-9030-380b1a8676e5
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.field.taxonomy_term.law_type.field_law_type_button_label
+    - field.field.taxonomy_term.law_type.field_law_type_code
+    - field.field.taxonomy_term.law_type.field_law_type_label
+    - field.field.taxonomy_term.law_type.field_law_type_subtitle
+    - taxonomy.vocabulary.law_type
+  module:
+    - text
+id: taxonomy_term.law_type.default
+targetEntityType: taxonomy_term
+bundle: law_type
+mode: default
+content:
+  description:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  field_law_type_button_label:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+      link_rel: canonical
+    third_party_settings: {  }
+    weight: 4
+    region: content
+  field_law_type_code:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+      link_rel: canonical
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_law_type_label:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+      link_rel: canonical
+    third_party_settings: {  }
+    weight: 3
+    region: content
+  field_law_type_subtitle:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+      link_rel: canonical
+    third_party_settings: {  }
+    weight: 2
+    region: content
+hidden:
+  langcode: true
+  search_api_excerpt: true

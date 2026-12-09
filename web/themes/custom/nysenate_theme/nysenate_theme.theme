@@ -4168,8 +4168,12 @@ function nysenate_theme_preprocess_node__public_hearing(&$variables) {
   $variables['related_committees'] = nysenate_theme_associated_topic_links($node, ['field_committee'], $cacheability);
   // Attachments for the file-uploads component (same cacheability bucket).
   $variables['attachment_files'] = nysenate_theme_file_links($node, 'field_attachment', $cacheability);
-  $variables['associated_topics_cache'] = [];
-  $cacheability->applyTo($variables['associated_topics_cache']);
+  // Whether this hearing's testimony form takes submissions right now. Also
+  // adds a max-age so the button/closed message flips at the open or close
+  // date without waiting for a cache clear.
+  $variables['testimony_form'] = nysenate_theme_webform_field_state($node, 'field_public_testimony_form', $cacheability);
+  $variables['cache_metadata'] = [];
+  $cacheability->applyTo($variables['cache_metadata']);
 
   // Title the video iframe after this hearing ("Video: <hearing title>"),
   // applied in nysenate_theme_preprocess_media(). The media item's own render
@@ -4278,6 +4282,93 @@ function nysenate_theme_format_file_size(int $bytes): string {
 }
 
 /**
+ * Works out whether a webform reference field item takes submissions now.
+ *
+ * The same webform can be shared by many nodes (e.g. one testimony form for
+ * every public hearing), so the field item's own status/open/close override
+ * decides, not only the webform entity. This mirrors the webform module:
+ * the item override only applies while the webform entity itself is open;
+ * a closed, archived or out-of-schedule webform is closed everywhere.
+ *
+ * @param \Drupal\Core\Entity\FieldableEntityInterface $entity
+ *   The entity holding the webform reference field.
+ * @param string $field_name
+ *   The webform_entity_reference field name.
+ * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+ *   Collects the webform's cache tags, plus a max-age that ends at the next
+ *   scheduled open or close time so the result is never cached past it.
+ *
+ * @return array
+ *   An array with 'is_open' (bool) and 'close_date' (formatted close date of
+ *   the field item when it is set and already passed, otherwise NULL).
+ */
+function nysenate_theme_webform_field_state(FieldableEntityInterface $entity, string $field_name, CacheableMetadata $cacheability): array {
+  $state = ['is_open' => FALSE, 'close_date' => NULL];
+  if (!$entity->hasField($field_name) || $entity->get($field_name)->isEmpty()) {
+    return $state;
+  }
+
+  $item = $entity->get($field_name)->first();
+  /** @var \Drupal\webform\WebformInterface|null $webform */
+  $webform = $item->entity;
+  if (!$webform) {
+    return $state;
+  }
+  $cacheability->addCacheableDependency($webform);
+
+  $now = \Drupal::time()->getRequestTime();
+  // Future open/close times on either level; the earliest one sets max-age.
+  $boundaries = [];
+
+  // The webform entity's own schedule. isOpen() also covers archived.
+  if ($webform->isScheduled()) {
+    $raw = $webform->toArray();
+    foreach (['open', 'close'] as $key) {
+      $time = !empty($raw[$key]) ? strtotime($raw[$key]) : FALSE;
+      if ($time && $time > $now) {
+        $boundaries[] = $time;
+      }
+    }
+  }
+  $is_open = $webform->isOpen();
+
+  // The field item's override. Same strtotime() parsing as the webform
+  // module uses for these values.
+  $open = $item->open ? strtotime($item->open) : FALSE;
+  $close = $item->close ? strtotime($item->close) : FALSE;
+  if ($is_open) {
+    switch ($item->status) {
+      case 'closed':
+        $is_open = FALSE;
+        break;
+
+      case 'scheduled':
+        $is_open = !($open && $open > $now) && !($close && $close <= $now);
+        foreach ([$open, $close] as $time) {
+          if ($time && $time > $now) {
+            $boundaries[] = $time;
+          }
+        }
+        break;
+
+      // 'open', or no override: the webform entity decides.
+    }
+  }
+
+  if ($boundaries) {
+    $cacheability->mergeCacheMaxAge(min($boundaries) - $now);
+  }
+
+  $state['is_open'] = $is_open;
+  // Only show a close date that has passed: a future one would read as
+  // "closed on <a later date>" for a form that has not opened yet.
+  if ($close && $close <= $now) {
+    $state['close_date'] = \Drupal::service('date.formatter')->format($close, 'custom', 'F j, Y, g:i A');
+  }
+  return $state;
+}
+
+/**
  * Builds the video status text, and the anchor of the video it refers to.
  *
  * The status is written in sentence case (CSS uppercases it). When the video
@@ -4336,7 +4427,7 @@ function nysenate_theme_video_status_link(string $status, array $content): array
  * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
  *   Collects the cacheability of the access checks, referenced entities and
  *   generated URLs. The caller must apply it to something that gets
- *   rendered, e.g. the associated_topics_cache variable in
+ *   rendered, e.g. the cache_metadata variable in
  *   nysenate_theme_preprocess_node__public_hearing().
  *
  * @return array

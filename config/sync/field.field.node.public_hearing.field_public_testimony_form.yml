@@ -1,0 +1,33 @@
+uuid: 382fc5dc-db1d-4675-b7c4-bb4ad6b7bb30
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_public_testimony_form
+    - node.type.public_hearing
+    - webform.webform.hearing_testimony
+  module:
+    - webform
+id: node.public_hearing.field_public_testimony_form
+field_name: field_public_testimony_form
+entity_type: node
+bundle: public_hearing
+label: 'Public Testimony Form'
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    target_uuid: d098ab07-890a-4880-b908-abc7b152bc22
+    default_data: ''
+    status: open
+    open: ''
+    close: ''
+    webform_access_group: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:webform'
+  handler_settings:
+    target_bundles: null
+    auto_create: false
+field_type: webform

@@ -15,6 +15,7 @@ dependencies:
     - field.field.node.public_hearing.field_location
     - field.field.node.public_hearing.field_majority_issue_tag
     - field.field.node.public_hearing.field_meeting_location
+    - field.field.node.public_hearing.field_public_testimony_form
     - field.field.node.public_hearing.field_transcript
     - field.field.node.public_hearing.field_ustream
     - field.field.node.public_hearing.field_video_redirect
@@ -32,6 +33,7 @@ dependencies:
     - path
     - rabbit_hole
     - text
+    - webform
 third_party_settings:
   field_group:
     group_location:
@@ -237,6 +239,15 @@ content:
     settings:
       size: 60
       placeholder: ''
+    third_party_settings: {  }
+  field_public_testimony_form:
+    type: webform_entity_reference_select
+    weight: 102
+    region: content
+    settings:
+      allow_status: true
+      default_data: true
+      webforms: {  }
     third_party_settings: {  }
   field_transcript:
     type: entity_reference_autocomplete

@@ -122,7 +122,31 @@
   </div>
 
   <div class="c-meeting-detail--descript">
+
     {{ content.body }}
+    {#
+    Read the URL string straight from the formatter output instead of
+    rendering the field, so field.html.twig wrappers and Twig debug comments
+    never end up in the href. The formatter adds the source_entity query
+    so submissions stay tied to this hearing.
+    #}
+    {% set testimony_url = content.field_public_testimony_form[0]['#plain_text'] %}
+    {% if testimony_url %}
+      <h2>{{ 'Submit testimony'|t }}</h2>
+      {# Open/closed comes from this hearing's field item (status, open and
+         close dates), not just the shared webform. See
+         nysenate_theme_webform_field_state(). #}
+      {% if testimony_form.is_open %}
+        <a href="{{ testimony_url }}" class="c-button">{{ 'Request to testify or submit written testimony'|t }}</a>
+      {% else %}
+        <p class="c-meeting-detail--testimony-closed">
+          {{ 'Testimony submissions for this hearing are closed.'|t }}
+          {% if testimony_form.close_date %}
+            {{ 'Submissions closed on @date.'|t({'@date': testimony_form.close_date}) }}
+          {% endif %}
+        </p>
+      {% endif %}
+    {% endif %}
   </div>
 
   {% if content.field_chapters %}
@@ -131,7 +155,7 @@
     </div>
   {% endif %}
 
-  {{ associated_topics_cache }}
+  {{ cache_metadata }}
 
   {% if related_issues %}
     <div class="c-meeting-detail--related">

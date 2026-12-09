@@ -14,6 +14,7 @@ dependencies:
     - field.field.node.public_hearing.field_location
     - field.field.node.public_hearing.field_majority_issue_tag
     - field.field.node.public_hearing.field_meeting_location
+    - field.field.node.public_hearing.field_public_testimony_form
     - field.field.node.public_hearing.field_transcript
     - field.field.node.public_hearing.field_ustream
     - field.field.node.public_hearing.field_video_redirect
@@ -29,6 +30,7 @@ dependencies:
     - sdc_display
     - text
     - user
+    - webform
 third_party_settings:
   sdc_display:
     enabled: false
@@ -138,8 +140,21 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 104
+    region: content
+  field_public_testimony_form:
+    type: webform_entity_reference_url
+    label: hidden
+    settings: {  }
+    third_party_settings:
+      sdc_display:
+        enabled: 0
+        component:
+          machine_name: null
+          show_deprecated: 0
+    weight: 119
     region: content
   field_transcript:
     type: entity_reference_label
@@ -161,6 +176,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 110
     region: content

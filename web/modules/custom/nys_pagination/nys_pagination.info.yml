@@ -1,0 +1,8 @@
+name: NYS Pagination
+type: module
+description: Redirects dead ?page= URLs to their canonical URLs so crawlers cannot bypass the CDN cache.
+package: NYSenate
+core_version_requirement: ^10 || ^11
+dependencies:
+  - drupal:node
+  - drupal:views

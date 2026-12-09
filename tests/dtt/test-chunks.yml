@@ -29,7 +29,7 @@
 # real gap between what CI verifies and what the local suite verifies.
 #
 # CHUNK SIZING (current suite)
-# The suite runs ~62 test cases across 9 chunks.
+# The suite runs ~66 test cases across 10 chunks.
 # AnonymousCacheHitTest is split into two chunks for historical reasons (the split
 # predates the New Relic diagnosis). It can be recombined without issue.
 #   Chunk 1: testAnonymousCacheHit — 6 cases (top-level pages only).
@@ -55,6 +55,8 @@
 # (6 cases) and the OpenLeg flush test (1 case) to avoid an under-sized chunk.
 # NoCachePoisoningTest: 6 cases (2 flag, 1 user menu, 1 senator section, 1 bill
 # vote widget, 1 anonymous leak).
+# PaginationRedirectTest: 4 cases (1 covered-bundle redirects loop, 1 page-parameter
+# forms, 1 /node, 1 true-pager guard).
 #
 # ADDING A TEST
 # - If the new test belongs to a class that runs as a single chunk
@@ -99,3 +101,6 @@ chunks:
 
   - label: "NoCachePoisoningTest"
     filter: "NoCachePoisoningTest"
+
+  - label: "PaginationRedirectTest"
+    filter: "PaginationRedirectTest"

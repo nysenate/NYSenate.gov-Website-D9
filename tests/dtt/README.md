@@ -20,6 +20,12 @@ The suite is designed to exercise the full cache stack on both local and Pantheo
 - Login, search, zero-lifetime, and authenticated responses remain protected. The shared setting for 404s is disabled; this does not independently disable their browser caching. Private, no-cache, and no-store policies remain owned by the existing cache stack, not a custom header-repair subscriber. Cache tags, normal deployment invalidation, purges and eviction continue to apply independently of these TTL ceilings.
 - Global, legislation, and OpenLeg search routes explicitly disable caching. Repeated-request checks cover empty search forms, populated results, and transcript queries without a subtype, asserting noncacheable headers and no CDN HIT.
 
+**Pagination redirects** (`PaginationRedirectTest`)
+- Detail pages of the bundles in `PaginationRedirectSubscriber` (`COVERED_BUNDLES`) answer a `page` query parameter with a 301 to the canonical URL, keeping other query parameters. The repeat request must be a CDN HIT with browser `max-age=300` and the global shared `s-maxage=2592000`.
+- Every form of the parameter (`0`, empty, huge, array-shaped) redirects, and a `destination` parameter cannot set the target.
+- `/node`, with or without `page`, redirects to the homepage.
+- Covered pages have no true pager (numbered or next/previous links that navigate by page URL), which the redirect would break. Infinite-scroll "Load more items" links are allowed, since JavaScript loads those items without the page URL.
+
 Never run mutation-based DTT tests against production.
 
 **Anonymous cache non-invalidation** (`AnonymousCacheNonInvalidationTest`) — **local DDEV only, excluded from Pantheon CI; see below**
@@ -60,11 +66,9 @@ Never run mutation-based DTT tests against production.
 - Per-user lazy builder output — issue follow/unfollow state, committee follow/unfollow state, the header user menu welcome message, and the district senator link in the "I Want To" block — is personalized correctly per user and never leaked across users via the shared dynamic cache skeleton.
 - An authenticated visit does not cause authenticated content to be served to anonymous visitors.
 
-## Detail pagination redirects
+## Pagination redirects
 
-The `senator_microsite_content:article_footer` display uses a bounded four-item selection without paging; its newsroom link is unchanged. Article, in-the-news, event and honoree full templates share this footer.
-
-The `nys_senators` redirect subscriber runs at request priority 31, after access-aware routing (32) and before Redirect's route normalizer (30). Anonymous GET/HEAD canonical node requests for those four bundles with any `page` value receive a cacheable local 301 when the footer pager is retired. Entity paths go directly to the canonical alias. Other query parameters survive except `destination`, which is dropped to prevent redirect-target overrides. Listings, search, other bundles, denied access, authenticated users and unsafe methods are excluded.
+The redirect behavior, covered routes and caching notes live in the `nys_pagination` module README (`web/modules/custom/nys_pagination/README.md`). `PaginationRedirectTest` is its regression coverage; see "What these tests ensure" above.
 
 ## Running in CI (Pantheon multidev)
 

@@ -205,7 +205,8 @@ function nysenate_theme_preprocess_block_content__microsite_contact(&$variables)
     ->load($id);
 
   if (isset($senator->name->value) && !empty($senator->name->value)) {
-    $variables['title'] = $senator->name->value . '\'s';
+    $text = $senator->name->value ?? '';
+    $variables['title'] = $text . "'" . (str_ends_with(strtolower($text), 's') ? '' : 's');
   }
 
   if ($contact_type == 'full') {
@@ -874,7 +875,7 @@ function nysenate_theme_preprocess_block__views_block__homepage_hero_homepage_he
       'session',
     ];
 
-    if ($node instanceof NodeInterface && (in_array($node->bundle(), $streaming) || ($node->bundle() == 'event' && $type == 'press_conference'))) {
+    if ($node instanceof NodeInterface && (in_array($node->bundle(), $streaming) || ($node->bundle() == 'event' && in_array($type, ['press_conference', 'happening_now'])))) {
       $date = NULL;
       if (isset($node->field_date_range)) {
         $date_range = $node->field_date_range;
@@ -921,6 +922,15 @@ function nysenate_theme_preprocess_block__views_block__homepage_hero_homepage_he
         'url_calendar' => $url_calendar ?? $node->toUrl()->toString(),
         'media_id' => $media_id ?? [],
         'media_status' => $media_status ?? [],
+        // "Happening now" events show the type label as an eyebrow and the
+        // event's own title, linked to the event.
+        'event_title' => $node->getTitle(),
+        'url' => $node->toUrl()->toString(),
+        // "Happening now" events replace the default session description with
+        // the streaming hero text. Left blank, the box shows no text.
+        'hero_text' => $type == 'happening_now' && $node->hasField('field_hero_text') && !$node->get('field_hero_text')->isEmpty()
+          ? $node->get('field_hero_text')->view(['label' => 'hidden'])
+          : NULL,
       ];
     }
     else {

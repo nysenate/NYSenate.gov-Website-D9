@@ -1,0 +1,337 @@
+uuid: d098ab07-890a-4880-b908-abc7b152bc22
+langcode: en
+status: open
+dependencies:
+  module:
+    - honeypot
+third_party_settings:
+  honeypot:
+    honeypot: true
+weight: 0
+open: null
+close: null
+uid: 1
+template: false
+archive: false
+id: hearing_testimony
+title: 'Hearing testimony'
+description: 'Site-wide testimony form, linked from public hearing nodes (field_public_testimony_form) with the hearing as the source entity.'
+categories:
+  - 'Public hearings'
+elements: |
+  hearing_details:
+    '#type': webform_markup
+    '#display_on': form
+    '#markup': |
+      <p class="hearing-testimony__hearing">
+        <strong>Hearing:</strong> [webform_submission:source-entity:title]<br>
+        <strong>Date:</strong> [webform_submission:source-entity:field_date_range:start_date:custom:F j, Y, g:i A]
+      </p>
+  hearing_title:
+    '#type': webform_computed_token
+    '#title': Hearing
+    '#display_on': none
+    '#mode': text
+    '#template': '[webform_submission:source-entity:title]'
+    '#store': true
+  participation:
+    '#type': radios
+    '#title': 'How will you take part?'
+    '#options':
+      in_person: 'Request to testify in person'
+      written: 'Submit written testimony'
+      attend: 'Attend only'
+    '#required': true
+    '#required_error': 'Choose how you will take part.'
+  invitation_notice:
+    '#type': processed_text
+    '#display_on': form
+    '#format': basic_html
+    '#text': '<p>Oral testimony is by invitation only. Committee staff will contact you.</p>'
+    '#states':
+      visible:
+        ':input[name="participation"]':
+          value: in_person
+  topics:
+    '#type': textarea
+    '#title': 'Topics you will address'
+    '#rows': 4
+    '#required_error': 'Enter the topics you will address.'
+    '#states':
+      visible:
+        ':input[name="participation"]':
+          value: in_person
+      required:
+        ':input[name="participation"]':
+          value: in_person
+  in_person_acknowledgment:
+    '#type': checkbox
+    '#title': 'I will keep my testimony to 5 minutes and bring 10 copies of my written testimony.'
+    '#required_error': 'Check the box to confirm the 5-minute limit and 10 copies.'
+    '#states':
+      visible:
+        ':input[name="participation"]':
+          value: in_person
+      required:
+        ':input[name="participation"]':
+          value: in_person
+  contact_information:
+    '#type': webform_section
+    '#title': 'Your contact information'
+    '#title_tag': h2
+    first_name:
+      '#type': textfield
+      '#title': 'First name'
+      '#autocomplete': given-name
+      '#required': true
+      '#required_error': 'Enter your first name.'
+    last_name:
+      '#type': textfield
+      '#title': 'Last name'
+      '#autocomplete': family-name
+      '#required': true
+      '#required_error': 'Enter your last name.'
+    job_title:
+      '#type': textfield
+      '#title': Title
+      '#autocomplete': organization-title
+    organization:
+      '#type': textfield
+      '#title': Organization
+      '#autocomplete': organization
+    email:
+      '#type': email
+      '#title': Email
+      '#autocomplete': email
+      '#required': true
+      '#required_error': 'Enter your email address.'
+    phone:
+      '#type': tel
+      '#title': Phone
+      '#autocomplete': tel
+    mailing_address:
+      '#type': fieldset
+      '#title': 'Mailing address'
+      street_address:
+        '#type': textfield
+        '#title': 'Street address'
+        '#autocomplete': street-address
+      city:
+        '#type': textfield
+        '#title': City
+        '#autocomplete': address-level2
+      state:
+        '#type': textfield
+        '#title': State
+        '#autocomplete': address-level1
+        '#size': 20
+      postal_code:
+        '#type': textfield
+        '#title': 'ZIP code'
+        '#autocomplete': postal-code
+        '#size': 10
+  testifying_as:
+    '#type': radios
+    '#title': 'Testifying as'
+    '#options':
+      individual: 'An individual'
+      organization: 'On behalf of an organization'
+    '#required_error': 'Choose whether you are testifying as an individual or for an organization.'
+    '#states':
+      visible:
+        - ':input[name="participation"]':
+            value: in_person
+        - or
+        - ':input[name="participation"]':
+            value: written
+      required:
+        - ':input[name="participation"]':
+            value: in_person
+        - or
+        - ':input[name="participation"]':
+            value: written
+  testimony_text:
+    '#type': textarea
+    '#title': 'Testimony text'
+    '#rows': 12
+    '#description': 'Paste your testimony as plain text. Formatting copied from Word may be removed.'
+    '#description_display': before
+    '#required_error': 'Enter your testimony text.'
+    '#states':
+      visible:
+        ':input[name="participation"]':
+          value: written
+      required:
+        ':input[name="participation"]':
+          value: written
+  supporting_file:
+    '#type': webform_document_file
+    '#title': 'Supporting file'
+    '#description': 'If you attach a file, please make sure it is accessible (headings, readable text, not a scan). Your testimony text above is what will be published.'
+    '#description_display': before
+    '#file_extensions': 'docx pdf'
+    '#max_filesize': 10
+    '#uri_scheme': private
+    '#states':
+      visible:
+        - ':input[name="participation"]':
+            value: in_person
+        - or
+        - ':input[name="participation"]':
+            value: written
+  accommodations:
+    '#type': fieldset
+    '#title': Accommodations
+    '#states':
+      visible:
+        - ':input[name="participation"]':
+            value: in_person
+        - or
+        - ':input[name="participation"]':
+            value: attend
+    accommodation:
+      '#type': checkbox
+      '#title': 'I need an accommodation'
+    accommodation_needs:
+      '#type': checkboxes
+      '#title': 'Which accommodations do you need?'
+      '#options':
+        interpreter: 'Sign language interpreter'
+        cart: 'Live captioning (CART)'
+        wheelchair: 'Wheelchair access'
+        alternate_format: 'Large print or another format'
+        other: Other
+      '#required_error': 'Choose at least one accommodation.'
+      '#states':
+        visible:
+          ':input[name="accommodation"]':
+            checked: true
+        required:
+          ':input[name="accommodation"]':
+            checked: true
+    accommodation_other:
+      '#type': textfield
+      '#title': 'Describe the accommodation you need'
+      '#required_error': 'Describe the accommodation you need.'
+      '#states':
+        visible:
+          ':input[name="accommodation_needs[other]"]':
+            checked: true
+        required:
+          ':input[name="accommodation_needs[other]"]':
+            checked: true
+  mailing_list:
+    '#type': checkbox
+    '#title': 'Add me to the committee mailing list'
+  publication_consent:
+    '#type': checkbox
+    '#title': 'I understand my name, organization and written testimony will be published on nysenate.gov.'
+    '#required_error': 'Check the box to confirm your testimony can be published.'
+    '#states':
+      visible:
+        ':input[name="participation"]':
+          value: written
+      required:
+        ':input[name="participation"]':
+          value: written
+  actions:
+    '#type': webform_actions
+    '#title': 'Submit button'
+    '#submit__label': Submit
+css: ''
+javascript: ''
+settings:
+  ajax: true
+  ajax_scroll_top: form
+  page: true
+  form_title: webform
+  form_close_message: 'Testimony submissions for this hearing are closed.'
+  form_previous_submissions: false
+  form_prepopulate_source_entity: false
+  form_prepopulate_source_entity_required: true
+  form_prepopulate_source_entity_type: node
+  confirmation_type: inline
+  confirmation_message: |
+    <h2>Thank you. We received your submission.</h2>
+    <p>A copy has been sent to your email address. Committee staff will contact you if they need more information.</p>
+  purge: all
+  purge_days: null
+access:
+  create:
+    roles:
+      - anonymous
+      - authenticated
+    users: {  }
+    permissions: {  }
+  view_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  update_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  purge_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  view_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  update_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  administer:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  test:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  configuration:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+handlers:
+  committee_notification:
+    id: email
+    handler_id: committee_notification
+    label: 'Committee notification'
+    notes: 'TODO: committee contact recipients.'
+    status: false
+    conditions: {  }
+    weight: 0
+    settings:
+      to_mail: ''
+      subject: 'New hearing testimony: [webform_submission:values:hearing_title]'
+      body: _default
+      html: true
+      attachments: true
+  submitter_confirmation:
+    id: email
+    handler_id: submitter_confirmation
+    label: 'Submitter confirmation'
+    notes: 'TODO: confirm from address and wording, then set status to true.'
+    status: false
+    conditions: {  }
+    weight: 1
+    settings:
+      to_mail: '[webform_submission:values:email:raw]'
+      from_mail: _default
+      subject: 'We received your testimony submission'
+      body: |
+        <p>Thank you for your submission for [webform_submission:values:hearing_title].</p>
+        [webform_submission:values]
+      html: true
+variants: {  }

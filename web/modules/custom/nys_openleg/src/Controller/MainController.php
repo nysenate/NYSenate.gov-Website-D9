@@ -373,7 +373,7 @@ class MainController extends ControllerBase {
     // Initialize the pager values.  Pager is zero-based, search is not.
     $use_pager = FALSE;
     $page = $this->pager->findPage() + 1;
-    $per_page = (int) $this->request->query->get('per_page', 10);
+    $per_page = (int) $this->request->query->get('per_page', 25);
     $results = [];
     $total = 0;
 
@@ -434,7 +434,7 @@ class MainController extends ControllerBase {
       '#breadcrumbs' => StatuteHelper::breadcrumbs('MISC'),
       '#search_form' => $form,
       '#results' => $results,
-      '#pager' => $use_pager ? ['#type' => 'pager'] : '',
+      '#pager' => $use_pager ? ['#type' => 'pager', '#tags' => [4 => $this->pager->getPager()->getTotalPages()]] : '',
       '#total' => $total,
       '#term' => $search_term,
       '#url' => $form['#action'],

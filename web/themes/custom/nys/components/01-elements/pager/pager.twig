@@ -10,6 +10,14 @@
           </a>
         </li>
       {% endif %}
+      {% if items.first and items.pages.1 is not defined %}
+        <li class="c-pager__item">
+          <a class="c-pager__link c-pager__link--first" href="{{ items.first.href }}" }}>
+            <span class="visually-hidden">{{ 'First page'|t }}</span>
+            {{ items.first.text|default('1') }}
+          </a>
+        </li>
+      {% endif %}
       {% if ellipses.previous %}
         <li class="c-pager__item c-pager__item--ellipsis" role="presentation">&hellip;</li>
       {% endif %}
@@ -23,6 +31,14 @@
       {% endfor %}
       {% if ellipses.next %}
         <li class="c-pager__item c-pager__item--ellipsis" role="presentation">&hellip;</li>
+      {% endif %}
+      {% if items.last and items.pages[items.last.text] is not defined %}
+        <li class="c-pager__item">
+          <a class="c-pager__link c-pager__link--last" href="{{ items.last.href }}" }}>
+            <span class="visually-hidden">{{ 'Last page'|t }}</span>
+            {{ items.last.text|default(items.pages|length) }}
+          </a>
+        </li>
       {% endif %}
       {% if items.next %}
         <li class="c-pager__item">

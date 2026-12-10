@@ -1,0 +1,15 @@
+<div class="c-law-type-list">
+  <h3 class="c-law-type-list__title">{{ 'Types of New York State Laws'|t }}</h3>
+  <ul class="c-law-type-list__list">
+    {% for item in list_items %}
+      <li>
+        {{ include("nys:law-type-teaser", {
+          url: item.url,
+          label: item.description,
+          text: item.text ?? '',
+          button_label: button_label ?? ('Explore'|t ~ ' ' ~ item.name),
+        }, with_context = false) }}
+      </li>
+    {% endfor %}
+  </ul>
+</div>

@@ -6,6 +6,9 @@ use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Form\FormBuilderInterface;
 use Drupal\Core\Pager\PagerManagerInterface;
+use Drupal\Core\Render\Markup;
+use Drupal\nys_openleg\EntryTextFormatter;
+use Drupal\nys_openleg\LawTypeContent;
 use Drupal\nys_openleg\StatuteHelper;
 use Drupal\nys_openleg_api\Service\Api;
 use Drupal\nys_openleg_api\Statute;
@@ -64,12 +67,26 @@ class MainController extends ControllerBase {
   protected Api $openLegApi;
 
   /**
+   * The entry text formatter service.
+   *
+   * @var \Drupal\nys_openleg\EntryTextFormatter
+   */
+  protected EntryTextFormatter $entryTextFormatter;
+
+  /**
+   * The editable law type content.
+   *
+   * @var \Drupal\nys_openleg\LawTypeContent
+   */
+  protected LawTypeContent $lawTypeContent;
+
+  /**
    * Constructor.
    *
    * Sets up the request and config objects, and configures the API
    * key to be used by ApiRequest objects.
    */
-  public function __construct(RequestStack $request, FormBuilderInterface $formBuilder, PagerManagerInterface $pager, Api $openLegApi, ImmutableConfig $openlegConfig) {
+  public function __construct(RequestStack $request, FormBuilderInterface $formBuilder, PagerManagerInterface $pager, Api $openLegApi, ImmutableConfig $openlegConfig, EntryTextFormatter $entryTextFormatter, LawTypeContent $lawTypeContent) {
     // Set the request context to the current request by default.
     $this->setRequest($request->getCurrentRequest());
 
@@ -84,6 +101,12 @@ class MainController extends ControllerBase {
 
     // Set the app config as a local reference.
     $this->config = $openlegConfig;
+
+    // Set the entry text formatter.
+    $this->entryTextFormatter = $entryTextFormatter;
+
+    // Set the law type content.
+    $this->lawTypeContent = $lawTypeContent;
   }
 
   /**
@@ -107,7 +130,9 @@ class MainController extends ControllerBase {
       $container->get('form_builder'),
       $container->get('pager.manager'),
       $container->get('openleg_api'),
-      $container->get('openleg_api.config')
+      $container->get('openleg_api.config'),
+      $container->get('nys_openleg.entry_text_formatter'),
+      $container->get('nys_openleg.law_type_content')
     );
   }
 
@@ -155,17 +180,21 @@ class MainController extends ControllerBase {
 
     // CONDITION ONE: all, or no book type.
     if ($book == 'all') {
+      $ret['#level'] = '0';
       // Just need title and a list of book types.
       $ret['#title'] = 'The Laws of New York';
-      $ret['#title_parts'] = [$ret['#title']];
-      $ret['#list_items'] = $law_types;
+      $ret['#title_parts'] = [$ret['#title'], NULL, $this->t('Browse the laws of New York State.')];
+      $ret['#list_items'] = $this->withLawTypeContent($law_types);
     }
     // CONDITION TWO: a list of book types.
     elseif (array_key_exists($book, $law_types)) {
       // Minimal breadcrumb.  Also, title and a list of books.
       $law_type = $book;
-      $ret['#title'] = StatuteHelper::LAW_TYPE_NAMES[$book] ?? '';
-      $ret['#title_parts'] = [$ret['#title']];
+      $content = $this->lawTypeContent->get($book);
+      $ret['#title'] = $content['name'] ?? StatuteHelper::LAW_TYPE_NAMES[$book] ?? '';
+      // The subtitle shows below the title, as the headline detail.
+      $ret['#title_parts'] = [$ret['#title'], NULL, $content['subtitle'] ?? NULL];
+      $ret['#level'] = '1';
       $ret['#list_items'] = array_map(
         function ($v) use ($base_share_path) {
           return [
@@ -179,6 +208,8 @@ class MainController extends ControllerBase {
     }
     // CONDITION THREE: not either of the other two conditions.
     else {
+      $ret['#level'] = '2';
+
       // Get the statute.  Consider any historical milestone being requested.
       $history = $this->request->request->get('history') ?: '';
       try {
@@ -211,9 +242,15 @@ class MainController extends ControllerBase {
       $parents = $statute->parents();
 
       // Set up some template variables.
+      $doc_type = $statute->detail->result()->docType ?? EntryTextFormatter::SECTION;
       $ret['#title_parts'] = $statute->fullTitle();
       $ret['#title'] = implode(' ', $ret['#title_parts']);
-      $ret['#entry_text'] = $statute->text();
+      // The formatter escapes all text, so its output is safe to print.
+      $ret['#entry_text'] = Markup::create($this->entryTextFormatter->format(
+        $statute->text(TRUE),
+        $doc_type
+      ));
+      $ret['#doc_type'] = $doc_type;
 
       // Set the navigation references.
       $ret['#nav'] = array_map(
@@ -267,6 +304,48 @@ class MainController extends ControllerBase {
       'tags' => ['nys_openleg:laws'],
     ];
 
+    // Levels 0 and 1 show editable law type content.
+    if (in_array($ret['#level'], ['0', '1'], TRUE)) {
+      $ret['#cache']['tags'][] = LawTypeContent::CACHE_TAG;
+    }
+
+    return $ret;
+  }
+
+  /**
+   * Merges the editable law type content into the API law types.
+   *
+   * The API decides which law types exist. A term without a matching API type
+   * is skipped, and an API type without a term keeps its API values. Types
+   * with a term are listed first, in term weight order. The card and teaser
+   * title (description) comes from the term label, and the name from the
+   * term name.
+   *
+   * @param array $law_types
+   *   The law types from StatuteHelper::getLawTypes().
+   *
+   * @return array
+   *   The law types, each with added keys: text, button_label.
+   */
+  protected function withLawTypeContent(array $law_types): array {
+    $ret = [];
+    foreach ($this->lawTypeContent->byCode() as $code => $content) {
+      if (isset($law_types[$code])) {
+        $ret[$code] = [
+          'description' => $content['label'] ?? $content['name'],
+          'name' => $content['name'],
+          'text' => $content['text'],
+          'button_label' => $content['button_label'],
+        ] + $law_types[$code];
+      }
+    }
+    // Keep API types with no term (new type, unpublished term, typo in code).
+    foreach ($law_types as $code => $law_type) {
+      $ret[$code] ??= $law_type + [
+        'text' => NULL,
+        'button_label' => NULL,
+      ];
+    }
     return $ret;
   }
 
@@ -294,7 +373,7 @@ class MainController extends ControllerBase {
     // Initialize the pager values.  Pager is zero-based, search is not.
     $use_pager = FALSE;
     $page = $this->pager->findPage() + 1;
-    $per_page = (int) $this->request->query->get('per_page', 10);
+    $per_page = (int) $this->request->query->get('per_page', 25);
     $results = [];
     $total = 0;
 
@@ -319,6 +398,7 @@ class MainController extends ControllerBase {
         $docLevelId = $item->result->docLevelId ?? '';
         $locationId = $item->result->locationId ?? '';
         $title = current($item->highlights->title ?? []) ?: ($item->result->title ?? '');
+        $activeDate = $item->result->activeDate ?? '';
 
         // To ensure presentation, these four data points must be populated.
         // Location could be empty.
@@ -326,10 +406,15 @@ class MainController extends ControllerBase {
           // Create the data structure for the template.
           $url = StatuteHelper::baseUrl() . '/' .
             implode('/', array_filter([$lawId, $locationId]));
+          $highlights = implode('', array_map(
+            fn(string $text): string => '<p>' . $this->entryTextFormatter->formatSnippet($text) . '</p>',
+            $item->highlights->text ?? []
+          ));
           $results[] = [
             'name' => implode(' ', [$lawId, $docType, $docLevelId]),
-            'title' => $title,
-            'snippets' => $item->highlights->text ?? [],
+            'description' => $title,
+            'text' => $highlights,
+            'byline' => $activeDate,
             'url' => $url,
           ];
         }
@@ -345,11 +430,14 @@ class MainController extends ControllerBase {
     return [
       '#theme' => 'nys_openleg_search_results',
       '#attached' => ['library' => ['nys_openleg/openleg']],
+      // Arbitrary law_type to get the top level link.
+      '#breadcrumbs' => StatuteHelper::breadcrumbs('MISC'),
       '#search_form' => $form,
       '#results' => $results,
-      '#pager' => $use_pager ? ['#type' => 'pager'] : '',
+      '#pager' => $use_pager ? ['#type' => 'pager', '#tags' => [4 => $this->pager->getPager()->getTotalPages()]] : '',
       '#total' => $total,
       '#term' => $search_term,
+      '#url' => $form['#action'],
     ];
   }
 

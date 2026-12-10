@@ -1,0 +1,37 @@
+
+{% set classes = ['c-law-breadcrumbs'] %}
+{% set id = 'section-breadcrumbs'|clean_unique_id %}
+{% if items is iterable and items|length > 0 %}
+<nav
+    {{ attributes.addClass(classes) }}
+    role="navigation"
+    aria-labelledby="{{ id }}"
+>
+  <h2 id="{{ id }}" class="visually-hidden">
+    {{ '@label'|t({ '@label': label|default('Breadcrumbs')}) }}
+  </h2>
+
+  <ol class="c-law-breadcrumbs__items">
+    {% for item in items %}
+      <li class="c-law-breadcrumbs__item">
+        {% if item.url %}
+          <a class="c-law-breadcrumbs__link" href="{{ item.url }}">
+            {{ item.name }}
+          </a>
+        {% else %}
+          <span class="c-law-breadcrumbs__current">{{ item.name }}</span>
+          {% if item.description %}<span class="c-law-breadcrumbs__current_description">{{ item.description }}</span>{% endif %}
+        {% endif %}
+
+        {% if not loop.last %}
+          <span class="c-law-breadcrumbs__divider" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="4" height="7" viewBox="0 0 4 7" fill="none">
+              <path d="M3.77358 3.77363C3.99331 3.55391 3.99331 3.19707 3.77358 2.97734L0.961084 0.164844C0.741357 -0.054883 0.384521 -0.054883 0.164795 0.164844C-0.0549316 0.38457 -0.0549316 0.741406 0.164795 0.961133L2.58003 3.37637L0.166553 5.7916C-0.053174 6.01133 -0.053174 6.36816 0.166553 6.58789C0.386279 6.80762 0.743115 6.80762 0.962842 6.58789L3.77534 3.77539L3.77358 3.77363Z" fill="currentColor"/>
+            </svg>
+          </span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</nav>
+{% endif %}

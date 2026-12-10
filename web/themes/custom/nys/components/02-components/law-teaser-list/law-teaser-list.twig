@@ -1,0 +1,31 @@
+{% set seen = [] %}
+{% if id %}
+  {% set attributes = attributes.setAttribute('id', id) %}
+{% endif %}
+<ul{{ attributes.addClass('c-law-teaser-list', 'c-law-teaser-list--' ~ level) }}>
+  {% for item in list_items %}
+    {% set letter = jump_return ? item.name|first|upper %}
+    {% set is_target = jump_return and letter not in seen %}
+    {% if is_target %}
+      {% set seen = seen|merge([letter]) %}
+    {% endif %}
+    <li
+      {%- if jump_return %} data-abbr="{{ item.name }}" data-name="{{ item.description }}"{% endif %}
+      {%- if is_target %} id="{{ jump_prefix ~ letter|lower }}"{% endif %}>
+      {% if is_target %}
+        <a href="#{{ jump_return }}" class="c-law-teaser-list__back visually-hidden focusable" data-jump-back="{{ letter }}">{{ 'Back to letter navigation'|t }}</a>
+      {% endif %}
+      {% if (level === '0') %}
+        {{ include("nys:law-type-card", { url: item.url, label: item.description }) }}
+      {% else %}
+        {{ include("nys:law-teaser", {
+          url: item.url,
+          label: item.description,
+          eyebrow: item.name,
+          text: item.text,
+          byline: item.byline,
+        }) }}
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

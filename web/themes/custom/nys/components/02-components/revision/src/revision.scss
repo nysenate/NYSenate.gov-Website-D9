@@ -1,0 +1,35 @@
+@use 'partials' as *;
+
+.c-revision {
+  padding-block: var(--nys-space-layout-24sm);
+  padding-inline: var(--nys-space-layout-32xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nys-space-gap-medium);
+  background: var(--nys-color-dash-grey-2);
+  border-left: 2px solid var(--nys-color-green);
+
+  @include bp-min(sm) {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+.c-revision__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nys-space-gap-small);
+}
+
+.c-revision__status {
+  margin: 0;
+  @include type-scale(heading, history);
+  font-family: var(--nys-ff-serif-regular);
+}
+
+.c-revision__latest {
+  @include type-scale(body, small);
+  font-family: var(--nys-ff-sans);
+  color: var(--nys-color-dark-blue);
+}

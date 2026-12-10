@@ -1,0 +1,41 @@
+$schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
+name: Chapter Search
+status: "experimental"
+description: >
+  Client-side filter and sort for a level 1 law list. The form is rendered
+  hidden and shown by JS. On submit it filters and re-orders the list items,
+  moves the jump targets and back links to the first visible item for each
+  letter (by abbreviation, whatever the sort), updates the alpha nav and the
+  count.
+libraryOverrides:
+  dependencies:
+    - core/drupal
+    - core/once
+props:
+  type: object
+  required:
+    - id
+    - list_id
+  properties:
+    id:
+      type: string
+      title: ID
+      description: Prefix for the form control ids.
+    list_id:
+      type: string
+      title: List ID
+      description: >
+        The id of the list to control. Its children need data-abbr and
+        data-name. Back links carry data-jump-back with their letter.
+    nav_id:
+      type: string
+      title: Nav ID
+      description: The id of the alpha nav to update.
+    count_id:
+      type: string
+      title: Count ID
+      description: The id of the live count element to update.
+    jump_prefix:
+      type: string
+      title: Jump prefix
+      description: Prefix of the jump target ids, the same as the alpha nav target_prefix.

@@ -40,21 +40,25 @@ function nys_openleg_theme(): array {
         'mail_link' => NULL,
         'list_items' => NULL,
         'entry_text' => NULL,
+        'doc_type' => NULL,
         'breadcrumbs' => NULL,
         'nav' => NULL,
         'history' => NULL,
         'search' => NULL,
         'deprecation_warning' => NULL,
         'debug' => NULL,
+        'level' => NULL,
       ],
     ],
     'nys_openleg_search_results' => [
       'variables' => [
+        'breadcrumbs' => NULL,
         'search_form' => NULL,
         'term' => NULL,
         'results' => [],
         'pager' => NULL,
         'total' => 0,
+        'url' => NULL,
       ],
     ],
     'nys_openleg_search_result' => [
@@ -63,6 +67,20 @@ function nys_openleg_theme(): array {
         'title' => NULL,
         'url' => NULL,
         'snippets' => [],
+      ],
+    ],
+    'nys_openleg_history_form' => [
+      'render element' => 'form',
+    ],
+    'nys_openleg_search_form' => [
+      'render element' => 'form',
+    ],
+    'nys_openleg_history_milestone' => [
+      'variables' => [
+        'current' => NULL,
+        'latest' => NULL,
+        'is_most_recent' => TRUE,
+        'latest_url' => NULL,
       ],
     ],
     'nys_openleg_not_found' => [

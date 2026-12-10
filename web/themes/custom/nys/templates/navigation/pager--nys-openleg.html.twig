@@ -1,0 +1,17 @@
+{#
+/**
+ * @file
+ * Pager for the openleg (New York State Laws) routes.
+ *
+ * Suggested by nys_theme_suggestions_pager_alter() on nys_openleg.* routes
+ * only, so other site pagers keep the nysenate_theme pager.
+ *
+ * @see template_preprocess_pager()
+ */
+#}
+{{ include('nys:pager', {
+  heading_id: heading_id,
+  items: items,
+  current: current,
+  ellipses: ellipses,
+}, with_context = false) }}

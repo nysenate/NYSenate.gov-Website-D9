@@ -1,0 +1,55 @@
+{#
+  Hidden until the behavior runs: without JS the form would do nothing, and
+  the server-rendered list and alpha nav already work.
+#}
+{% set form_attributes = attributes
+  .addClass('c-chapter-search')
+  .setAttribute('role', 'search')
+  .setAttribute('aria-label', 'Chapters'|t)
+  .setAttribute('autocomplete', 'off')
+  .setAttribute('hidden', true)
+  .setAttribute('data-chapter-search', '')
+  .setAttribute('data-list', list_id)
+  .setAttribute('data-nav', nav_id)
+  .setAttribute('data-count', count_id)
+  .setAttribute('data-jump-prefix', jump_prefix)
+%}
+<form{{ form_attributes }}>
+  <div class="c-chapter-search__item c-chapter-search__item--search">
+    <label class="c-chapter-search__label" for="{{ id }}-term">{{ 'Search for a chapter'|t }}</label>
+    <div class="c-chapter-search__control">
+      <span class="c-chapter-search__icon" aria-hidden="true">
+        {{- source('@nys/images/icons/search.svg') -}}
+      </span>
+      <input class="c-chapter-search__input" type="search" id="{{ id }}-term" name="term">
+    </div>
+  </div>
+  <div class="c-chapter-search__item">
+    <label class="c-chapter-search__label" for="{{ id }}-sort">{{ 'Sort chapters (A–Z)'|t }}</label>
+    <div class="c-chapter-search__control c-chapter-search__control--select">
+      <select class="c-chapter-search__select" id="{{ id }}-sort" name="sort">
+        <option value="abbreviation" selected>{{ 'Abbreviation'|t }}</option>
+        <option value="name">{{ 'Name'|t }}</option>
+      </select>
+      <span class="c-chapter-search__icon c-chapter-search__icon--suffix" aria-hidden="true">
+        {{- source('@nys/images/icons/accordion-arrow.svg') -}}
+      </span>
+    </div>
+  </div>
+  <div class="c-chapter-search__actions">
+    {{ include('nys:button', {
+      label: 'Search'|t,
+      type: 'submit',
+      style: 'dark',
+    }, with_context = false) }}
+    {{ include('nys:text-button', {
+      label: 'Clear results'|t,
+      icon: 'close',
+      type: 'reset',
+      attributes: create_attribute({
+        'hidden': true,
+        'class': ['visually-hidden'],
+      })
+    }, with_context = false) }}
+  </div>
+</form>

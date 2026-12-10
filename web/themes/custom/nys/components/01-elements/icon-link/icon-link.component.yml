@@ -1,0 +1,20 @@
+$schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
+name: Icon link
+status: "experimental"
+description: A markup wrapper for pairing icons in a link.
+props:
+  type: object
+  required:
+    - label
+  properties:
+    url:
+      type: string
+      title: URL
+    label:
+      type: string
+      title: Label
+      description: The label text.
+    icon:
+      type: [string, 'null']
+      title: Icon Before
+      description: An icon to go before the label. Accepts the name of an SVG file.

@@ -17,20 +17,38 @@
   // Font weights.
   --nys-fw-light: 200;
   --nys-fw-normal: 400;
+  --nys-fw-semibold: 600;
   --nys-fw-bold: 700;
 }
 
 $type-scale: (
   heading: (
     dashboard: (
+      mobile: (32, 40),
       sm: (32, 40),
-      md: (32, 40),
-      lg: (32, 40),
     ),
     action-list: (
+      mobile: (22, 28),
+    ),
+    title: (
+      mobile: (22, 28),
+      sm: (32, 40),
+    ),
+    detail: (
+      mobile: (14, 18),
+      sm: (20, 32)
+    ),
+    history: (
+      mobile: (16, 20),
+      sm: (20, 24),
+    ),
+    card: (
+      mobile: (16, 20),
       sm: (22, 28),
-      md: (22, 28),
-      lg: (22, 28),
+    ),
+    eyebrow: (
+      mobile: (12, 16),
+      sm: (14, 18),
     ),
   ),
   body: (
@@ -39,16 +57,23 @@ $type-scale: (
       md: (14, 18),
       lg: (14, 18),
     ),
+    law-breadcrumbs: (
+      mobile: (12, 14),
+      sm: (14, 18),
+    ),
     small: (
-      sm: (16, 24),
-      md: (16, 24),
-      lg: (16, 24),
+      mobile: (16, 24),
+    ),
+    label: (
+      mobile: (12, 18),
     ),
     button: (
-      sm: (12, 18),
-      md: (12, 18),
-      lg: (12, 18),
-    )
+      mobile: (12, 18),
+    ),
+    anchor: (
+      mobile: (16, 20),
+      sm: (18, 22),
+    ),
   )
 );
 @include type-scale-custom-props($type-scale);

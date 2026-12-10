@@ -1,0 +1,119 @@
+// Base - Spacing
+
+@use 'partials' as *;
+
+//  Spacing Scale
+//  The scale is organized into groups of CSS length values.
+//  Each key represents the target `px` value at the largest
+//  breakpoint. Within each, a target `px` values are set per breakpoint.
+//
+//  The example below shows a `0` value which will be set to 0 and not adjust based on breakpoints.
+//  The `10` value will be default to 4px and will scale up to 8px at the tablet breakpoint and 10px on desktop.
+//  Example:
+//  0: (
+//    mobile: 0,
+//  ),
+//  10: (
+//    mobile: 4,
+//    tablet: 8,
+//    sm-desktop: 10,
+//  ),
+//  20: (
+//    mobile: 8,
+//    tablet: 12,
+//    sm-desktop: 16,
+//    desktop: 20,
+//  ),
+//  36: (
+//    mobile: 12,
+//    tablet: 18,
+//    sm-desktop: 24,
+//    desktop: 36,
+//  ),
+//
+//  Note: The breakpoints listed here must correspond with breakpoints defined in
+//  `libraries/partials/settings/breakpoints.scss`.
+//
+//  $spacing-scale: (
+//    size1: (
+//      breakpoint1: pixelValue,
+//      breakpoint2: pixelValue,
+//      ...
+//    ),
+//    size2: ( ... ),
+//      ...
+//    ),
+//  );
+//
+
+/* prettier-ignore */
+$spacing-scale: (
+  layout: (
+    16: (
+      mobile: 12,
+      sm: 16,
+    ),
+    20sm: (
+      mobile: 0,
+      sm: 20,
+    ),
+    20: (
+      mobile: 20,
+    ),
+    24sm: (
+      mobile: 20,
+      sm: 24,
+    ),
+    24: (
+      mobile: 24,
+    ),
+    32: (
+      mobile: 8,
+      sm: 32,
+    ),
+    32wide: (
+      mobile: 16,
+      sm: 32,
+    ),
+    32xl: (
+      mobile: 20,
+      sm: 32,
+    ),
+    40: (
+      mobile: 20,
+      sm: 40,
+    ),
+  ),
+  2: (
+    mobile: 2,
+    sm: 2,
+  ),
+  8: (
+    mobile: 8,
+  ),
+  gap: (
+    small: (
+      mobile: 12,
+      sm: 20,
+    ),
+    medium: (
+      mobile: 16,
+    ),
+    28: (
+      mobile: 12,
+      sm: 28,
+    ),
+  )
+);
+
+@include spacing-scale-custom-props($spacing-scale);
+
+// Layers
+:root {
+  --c-zindex-super: 100;
+  --c-zindex-top: 90;
+  --c-zindex-over: 10;
+  --c-zindex-default: 1;
+  --c-zindex-under: -1;
+  --c-zindex-bottom: -9999px;
+}

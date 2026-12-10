@@ -1,0 +1,48 @@
+@use 'partials' as *;
+
+.c-select-submit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nys-space-8);
+}
+
+.c-select-submit__action {
+  display: flex;
+}
+
+.c-select-submit__label {
+  @include type-scale(body, label);
+  text-transform: uppercase;
+  color: var(--nys-color-medium-gray);
+}
+
+.c-select-submit__select {
+
+  // overrides
+  .form-item {
+    margin: 0;
+  }
+  .js-form-type-select {
+    margin-right: 0;
+    width: 100%;
+    float: none;
+
+    select {
+      @include type-scale(body, label);
+      margin-bottom: 0;
+      padding-block: 12px;
+      padding-inline: 8px;
+      block-size: 100%;
+    }
+
+    &::after {
+      top: 4px;
+    }
+  }
+}
+
+.c-select-submit__button {
+  button {
+    block-size: 100%;
+  }
+}

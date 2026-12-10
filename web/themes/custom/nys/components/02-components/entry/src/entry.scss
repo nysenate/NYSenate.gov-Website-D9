@@ -1,0 +1,60 @@
+@use 'partials' as *;
+
+.c-entry {
+  margin-block-start: 40px;
+  margin-block-end: var(--nys-space-layout-40);
+  --nys-color-text-button: var(--nys-color-dark-blue);
+}
+
+.c-entry__heading {
+  margin-block-end: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.c-entry__title {
+  @include type-scale(heading, card);
+  font-family: var(--nys-ff-serif-regular);
+}
+
+.nys-openleg-entry-heading {
+  font-weight: var(--nys-fw-semibold);
+}
+.nys-openleg-entry-heading + :not(.nys-openleg-entry-heading) {
+  margin-top: 0.85em;
+}
+.nys-openleg-entry-note {
+  font-size: 0.875rem;
+  font-style: italic;
+  color: var(--nys-color-medium-gray);
+  margin-top: -0.4em;
+}
+
+.nys-openleg-entry-pre {
+  font-family: monospace;
+  background: var(--nys-color-alto);
+  border-radius: 6px;
+  padding-block: .5rem;
+  padding-inline: .75rem;
+  margin: 0 0 0.85em;
+  overflow-x: auto;
+  white-space: pre;
+  tab-size: 8;
+}
+
+.nys-openleg-entry-toc {
+  margin: 0 0 0.45em;
+  padding-left: 1.25em;
+  text-indent: -1.25em;
+}
+
+.nys-openleg-entry-toc--level-2 {
+  margin-left: 1.5em;
+}
+
+.nys-openleg-entry-toc--level-3 {
+  margin-left: 3em;
+}

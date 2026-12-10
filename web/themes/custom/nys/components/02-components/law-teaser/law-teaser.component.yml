@@ -1,0 +1,22 @@
+$schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
+name: Law Teaser
+status: "experimental"
+props:
+  type: object
+  properties:
+    url:
+      title: URL
+      type: string
+    label:
+      title: Label
+      type: string
+    eyebrow:
+      title: Eyebrow
+      type: string
+    text:
+      title: Text
+      type: [string, 'null']
+    byline:
+      title: Byline
+      type: [string, 'null']
+      description: Used for "date" in search results

@@ -1,0 +1,25 @@
+$schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
+name: Text button
+status: "experimental"
+description: An uppercase text button with an optional icon before the label.
+props:
+  type: object
+  required:
+    - label
+  properties:
+    label:
+      type: string
+      title: Label
+      description: The label text.
+    icon:
+      type: [string, 'null']
+      title: Icon
+      description: An icon to go before the label. Accepts the name of an SVG file in images/icons.
+    type:
+      type: string
+      title: Type
+      description: The button type.
+      enum:
+        - button
+        - submit
+        - reset

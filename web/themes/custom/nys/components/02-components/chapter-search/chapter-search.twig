@@ -46,6 +46,10 @@
       label: 'Clear results'|t,
       icon: 'close',
       type: 'reset',
+      attributes: create_attribute({
+        'hidden': true,
+        'class': ['visually-hidden'],
+      })
     }, with_context = false) }}
   </div>
 </form>

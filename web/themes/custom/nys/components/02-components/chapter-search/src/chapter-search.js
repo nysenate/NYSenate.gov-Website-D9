@@ -7,6 +7,16 @@
     name: (a, b) => a.dataset.name.localeCompare(b.dataset.name, undefined, { sensitivity: 'base' }),
   };
 
+  function scrollTo(e) {
+    const targetId = e.target.getAttribute('href');
+    if (!targetId || targetId === '#') return;
+    const targetElement = document.querySelector(targetId);
+    if (targetElement) {
+      e.preventDefault();
+      targetElement.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
   /**
    * Wires a chapter search form to the list, alpha nav and count it controls.
    *
@@ -21,6 +31,7 @@
     const count = document.getElementById(form.dataset.count);
     const prefix = form.dataset.jumpPrefix;
     const items = Array.from(list.children);
+    const reset = form.querySelector('button[type=reset]');
 
     // The server renders one back link per letter, in the first item for that
     // letter. Keep them so they can move with the jump target.
@@ -29,8 +40,14 @@
       backLinks.set(link.dataset.jumpBack, link);
     });
     const letterLinks = nav ? Array.from(nav.querySelectorAll('[data-letter]')) : [];
+    letterLinks.forEach((link) => {
+      link.addEventListener('click', scrollTo);
+    });
 
     function update(term, sort) {
+      // Show clear button
+      reset.toggleAttribute('hidden', !term);
+      reset.classList.toggle('visually-hidden', !term);
       const query = normalize(term);
       const sorted = items.slice().sort(comparators[sort] || comparators.abbreviation);
       // First visible item for each letter of the abbreviation, in display

@@ -23,6 +23,8 @@
 }
 
 .u-button--dark {
+  @include type-scale(body, label);
+  font-weight: var(--nys-fw-semibold);
   background-color: var(--nys-color-button-blue);
   color: var(--nys-color-white);
 

@@ -66,6 +66,7 @@ select.c-chapter-search__select {
   border-radius: 0;
   background-color: var(--nys-color-white);
   font-family: var(--nys-ff-sans);
+  @include type-scale(body, label);
 }
 
 input.c-chapter-search__input {
@@ -74,7 +75,7 @@ input.c-chapter-search__input {
 }
 
 select.c-chapter-search__select {
-  @include type-scale(body, button);
+  @include type-scale(body, label);
   appearance: none;
   padding-inline: 8px 32px;
   text-transform: uppercase;
@@ -91,6 +92,7 @@ select.c-chapter-search__select {
   .u-button {
     @include type-scale(body, button);
     block-size: 40px;
+    line-height: 1;
     text-decoration: none;
   }
 }

@@ -68,10 +68,12 @@ $type-scale: (
       mobile: (12, 18),
     ),
     button: (
-      sm: (12, 18),
-      md: (12, 18),
-      lg: (12, 18),
-    )
+      mobile: (12, 18),
+    ),
+    anchor: (
+      mobile: (16, 20),
+      sm: (18, 22),
+    ),
   )
 );
 @include type-scale-custom-props($type-scale);

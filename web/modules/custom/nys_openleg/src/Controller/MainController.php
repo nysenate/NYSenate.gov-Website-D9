@@ -10,6 +10,8 @@ use Drupal\Core\Render\Markup;
 use Drupal\nys_openleg\EntryTextFormatter;
 use Drupal\nys_openleg\LawTypeContent;
 use Drupal\nys_openleg\StatuteHelper;
+use Drupal\nys_openleg_api\Plugin\OpenlegApi\Response\Error;
+use Drupal\nys_openleg_api\Plugin\OpenlegApi\Response\ResponseSearch;
 use Drupal\nys_openleg_api\Service\Api;
 use Drupal\nys_openleg_api\Statute;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -376,12 +378,10 @@ class MainController extends ControllerBase {
     $per_page = (int) $this->request->query->get('per_page', 25);
     $results = [];
     $total = 0;
+    $error = '';
 
     // Execute the search and reformat into the results array.
     if ($search_term) {
-      /**
-       * @var \Drupal\nys_openleg_api\Plugin\OpenlegApi\Response\ResponseSearch $search
-       */
       $search = $this->openLegApi->getSearch(
         'statute',
         $search_term,
@@ -390,6 +390,16 @@ class MainController extends ControllerBase {
           'per_page' => $per_page,
         ]
       );
+
+      // OpenLeg answers a malformed query (e.g., "alcohol AND", "foo:") with
+      // an Error, and a query with no hits with an EmptyList. Neither is a
+      // search response: show zero results and, for an Error, say why.
+      if ($search instanceof Error) {
+        $error = $this->t('Your search could not be completed. Check the search terms and try again.');
+      }
+    }
+
+    if (($search ?? NULL) instanceof ResponseSearch) {
       $total = $search->total();
       foreach ($search->items() as $item) {
         // Find the important data points.
@@ -436,6 +446,7 @@ class MainController extends ControllerBase {
       '#results' => $results,
       '#pager' => $use_pager ? ['#type' => 'pager', '#tags' => [4 => $this->pager->getPager()->getTotalPages()]] : '',
       '#total' => $total,
+      '#error' => $error,
       '#term' => $search_term,
       '#url' => $form['#action'],
     ];

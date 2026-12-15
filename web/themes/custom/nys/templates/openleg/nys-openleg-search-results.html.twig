@@ -6,6 +6,7 @@
  * @var $results string
  * @var $pager string
  * @var $total int
+ * @var $error string
  * @var $term string
  */
 #}
@@ -34,6 +35,9 @@
               {{ include('nys:icon-link', { url: url, label: term, icon: 'close' }) }}
             {% endblock %}
           {% endembed %}
+        {% endif %}
+        {% if error %}
+          <p class="nys-openleg-search-error">{{ error }}</p>
         {% endif %}
         {% if not term %}
           {{ search_form }}

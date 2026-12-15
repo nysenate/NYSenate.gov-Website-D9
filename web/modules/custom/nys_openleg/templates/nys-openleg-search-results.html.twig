@@ -6,6 +6,7 @@
  * @var $results string
  * @var $pager string
  * @var $total int
+ * @var $error string
  * @var $term string
  */
 #}
@@ -14,6 +15,9 @@
   <div class="nys-openleg-search-results-container">
     {% if term %}
       <div class="nys-openleg-search-results-total">{{ total }} total results.</div>
+    {% endif %}
+    {% if error %}
+      <p class="nys-openleg-search-error">{{ error }}</p>
     {% endif %}
     {% if results is iterable and results|length > 0 %}
       {% for val in results %}

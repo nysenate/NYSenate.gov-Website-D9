@@ -39,6 +39,9 @@
         {% if error %}
           <p class="nys-openleg-search-error">{{ error }}</p>
         {% endif %}
+        {% if term and not error and total == 0 %}
+          <p class="nys-openleg-search-hint">{{ 'Use OR between words to match any of them, or quotes for an exact phrase.'|t }}</p>
+        {% endif %}
         {% if not term %}
           {{ search_form }}
         {% endif %}

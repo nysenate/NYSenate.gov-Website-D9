@@ -19,6 +19,9 @@
     {% if error %}
       <p class="nys-openleg-search-error">{{ error }}</p>
     {% endif %}
+    {% if term and not error and total == 0 %}
+      <p class="nys-openleg-search-hint">{{ 'Use OR between words to match any of them, or quotes for an exact phrase.'|t }}</p>
+    {% endif %}
     {% if results is iterable and results|length > 0 %}
       {% for val in results %}
         {{ include('nys-openleg-search-result.html.twig', val) }}

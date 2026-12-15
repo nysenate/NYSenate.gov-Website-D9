@@ -21,6 +21,6 @@ props:
       title: Current page
       description: The current page number, one-based.
     ellipses:
-      type: object
+      type: [object, 'null']
       title: Ellipses
-      description: Core pager ellipses (previous, next).
+      description: Core pager ellipses (previous, next). Null when all pages are listed.

@@ -384,7 +384,7 @@ class MainController extends ControllerBase {
     if ($search_term) {
       $search = $this->openLegApi->getSearch(
         'statute',
-        $search_term,
+        StatuteHelper::buildSearchQuery($search_term),
         [
           'page' => $page,
           'per_page' => $per_page,

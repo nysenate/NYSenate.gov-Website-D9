@@ -73,8 +73,45 @@ Confirm you can browse to [https://nysenate.ddev.site](https://nysenate.ddev.sit
 
 ## Adding or updating Composer patches
 
-Patch definitions live in `composer.json`; Composer Patches generates `patches.lock.json`
-to lock their contents and checksums. After adding or updating a patch definition or local patch file, run:
+Patch definitions live under `extra.patches` in `composer.json`, grouped by Composer package.
+Choose a source based on its stability:
+
+* **Use a URL** for a version-specific community patch file, such as a patch attached to a
+  Drupal.org issue. Refer to the issue and patch version in the description. The lockfile
+  detects changed contents, but cannot keep a removed or changed URL available.
+* **Save a local patch** in `patches/` for a custom or adapted fix, or for a mutable source
+  such as a merge request's generated `.patch` or `.diff`. For a community snapshot, include
+  the upstream issue or merge request URL in the description; label custom adaptations as such.
+  Check upstream when updating the package so obsolete patches can be removed.
+
+For example, to download a community snapshot from the repository root, replace the
+placeholders below with the upstream URL and a descriptive, new filename:
+
+```sh
+curl --fail --location 'https://git.drupalcode.org/project/PROJECT/-/merge_requests/NUMBER.patch' \
+  --output patches/PROJECT-ISSUE.patch
+```
+
+Review the patch and its source before adding it. If replacing a locked snapshot, compare its
+SHA-256 against the existing entry in `patches.lock.json` before accepting a change:
+
+```sh
+shasum -a 256 patches/PROJECT-ISSUE.patch
+```
+
+Add either a URL or a local path to the appropriate package's existing definitions, for example:
+
+```json
+"drupal/inline_entity_form": {
+    "3099844 - Required fields make an optional IEF required": "https://www.drupal.org/files/issues/2024-02-01/inline_entity_form-required_fields_optional_ief-3099844-35.patch"
+},
+"drupal/flag": {
+    "3336839 - FlagCountManager null error (community snapshot: https://git.drupalcode.org/project/flag/-/merge_requests/186)": "patches/flag-3336839.patch"
+}
+```
+
+Composer Patches records patch contents' checksums in `patches.lock.json`. After adding or
+updating a definition or local patch file, run:
 
 ```sh
 ddev composer patches-relock
@@ -84,11 +121,11 @@ ddev composer update --lock
 
 **Warning:** `patches-repatch` replaces installed patched dependencies, discarding any local
 changes inside them. Review the patch and lockfile diffs, test the affected functionality,
-and include the related patch definitions/files and both lockfiles in the same change.
+and include the related patch definitions, local files, and updated lockfiles in the same change.
 Do not regenerate checksums just to bypass an unexpected patch integrity failure.
-The four local MR snapshots identify their upstream merge requests in `composer.json`;
-check those upstream issues when updating or removing them. Other local patches may
-contain project-specific adaptations.
+Investigate checksum changes before accepting them. `composer update --lock` can fail if
+the current dependency constraints no longer resolve; do not silently upgrade packages to
+work around that failure.
 
 Normal `composer install` uses the existing patch lockfile without refreshing it. After
 pulling someone else's patch changes, use `ddev composer patches-repatch` to apply them
@@ -146,7 +183,8 @@ Additional workflows manage deployment, refreshes, cleanup, and visual testing:
 * [PR cleanup](.github/workflows/pantheon-multidev-cleanup.yml) uses Terminus to delete only the closed PR's Multidev
   and Git branch. An absent environment is a logged no-op; API/deletion failures fail the job.
 
-Workflows install Terminus 4.3.5 using a pinned SHA-256 and pin their direct actions to commits. The vendor
+Workflows use Pantheon's pinned Terminus action to install Terminus 4.3.5, then verify its SHA-256 before
+authentication. Update the version and checksum together. Direct actions are pinned to commits; the vendor
 Push Action has its own transitive action references, which are not pinned by this repository.
 Pantheon Git/SFTP host-key checking remains disabled by the vendor action and the existing SSH configuration:
 SSH server identity is not verified, exposing these connections to interception. Pantheon container keys can

@@ -6,33 +6,48 @@ on:
       - main
     types: [ closed ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: pantheon-multidev-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   deploy:
+    if: startsWith(github.head_ref, 'feature/') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    env:
+      PANTHEON_SITE: ${{ vars.PANTHEON_SITE }}
+      PANTHEON_MULTIDEV: pr-${{ github.event.pull_request.number }}
 
     steps:
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
         with:
           php-version: ${{ vars.PHP_VERSION }}
           extensions: gmp
 
-      - name: Add SSH Key
-        uses: webfactory/ssh-agent@v0.8.0
-        with:
-          ssh-private-key: ${{ secrets.PANTHEON_SSH_PRIVATE_KEY }}
-
-      - name: Disable Pantheon SSH strict host key checking
-        run: 'printf "\nHost *\n\tStrictHostKeyChecking no" >> ~/.ssh/config'
-
-      - name: Get the Pantheon Multidev Name
-        run: echo PANTHEON_MULTIDEV=$(echo "pr-${{ github.event.pull_request.number }}") >> $GITHUB_ENV
-
       - name: Install Terminus
-        uses: pantheon-systems/terminus-github-actions@main
+        uses: pantheon-systems/terminus-github-actions@26fc7c754c80fd1c9fe2d6d3ae77528a15033b6f # v1.2.13
         with:
-          pantheon-machine-token: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
+          terminus-version: 4.3.5
+          disable-cache: true
+
+      - name: Verify and authenticate Terminus
+        env:
+          PANTHEON_MACHINE_TOKEN: ${{ secrets.PANTHEON_MACHINE_TOKEN }}
+        run: |
+          echo 'b5653c9e08329ab087d4b772a98e7a733e9a5b28f9101096d860e25fba91c8d2  /usr/local/bin/terminus' | sha256sum --check
+          /usr/local/bin/terminus auth:login --machine-token="$PANTHEON_MACHINE_TOKEN"
+          echo /usr/local/bin >> "$GITHUB_PATH"
 
       - name: Delete Pantheon Multidev
-        run: terminus multidev:delete ${{ vars.PANTHEON_SITE }}.${{ env.PANTHEON_MULTIDEV }} --yes
-        continue-on-error: true
+        shell: bash
+        run: |
+          environments=$(terminus multidev:list "$PANTHEON_SITE" --format=list)
+          if printf '%s\n' "$environments" | grep -Fxq -- "$PANTHEON_MULTIDEV"; then
+            terminus multidev:delete "$PANTHEON_SITE.$PANTHEON_MULTIDEV" --delete-branch --yes
+          else
+            echo "::notice::Multidev $PANTHEON_MULTIDEV is already absent; nothing to delete."
+          fi

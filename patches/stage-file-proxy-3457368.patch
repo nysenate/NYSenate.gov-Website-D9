@@ -1,0 +1,28 @@
+From 07ccf6946f9cbb9b394410b174b136929f1f295a Mon Sep 17 00:00:00 2001
+From: Abhishek Gupta <abhishek.g@virasatsolutions.com>
+Date: Thu, 27 Jun 2024 10:21:03 +0530
+Subject: [PATCH] fix the issue
+
+---
+ src/EventSubscriber/StageFileProxySubscriber.php | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/EventSubscriber/StageFileProxySubscriber.php b/src/EventSubscriber/StageFileProxySubscriber.php
+index c4ad689..eea5e97 100644
+--- a/src/EventSubscriber/StageFileProxySubscriber.php
++++ b/src/EventSubscriber/StageFileProxySubscriber.php
+@@ -227,7 +227,10 @@ class StageFileProxySubscriber implements EventSubscriberInterface {
+    * @return array
+    *   Any array for proxy headers.
+    */
+-  protected function createProxyHeadersArray(string $headers_string): array {
++  protected function createProxyHeadersArray(?string $headers_string): array {
++    if ($headers_string === null) {
++      return [];
++    }
+     $lines = explode("\n", $headers_string);
+     $headers = [];
+     foreach ($lines as $line) {
+-- 
+GitLab
+

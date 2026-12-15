@@ -33,16 +33,11 @@
 
 .c-law-teaser-list--0 {
   gap: var(--nys-space-gap-small);
-
-  @include bp-min(sm) {
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr))
-  }
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr))
 }
 
 .c-law-teaser-list--1 {
-  @include bp-min(sm) {
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr))
-  }
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr))
 }
 
 .c-law-teaser-list--2 {
@@ -53,16 +48,12 @@
 .c-law-teaser-list--2 {
   border: 2px solid var(--nys-color-dash-grey-2);
   row-rule: 2px solid var(--nys-color-dash-grey-2);
-  @include bp-min(sm) {
-    column-rule: 2px solid var(--nys-color-dash-grey-2);
-  }
+  column-rule: 2px solid var(--nys-color-dash-grey-2);
 
   @supports not (row-rule: 1px solid black) {
     background: var(--nys-color-dash-grey-2);
     row-gap: 2px;
-    @include bp-min(sm) {
-      column-gap: 2px;
-    }
+    column-gap: 2px;
 
     > li {
       background: var(--nys-color-white);

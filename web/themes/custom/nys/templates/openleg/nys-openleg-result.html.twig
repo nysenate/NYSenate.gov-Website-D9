@@ -56,6 +56,7 @@
             {% endif %}
           {% endfor %}
           {% set count = list_items|length %}
+          {% if count >= 36 %}
           {{ include('nys:chapter-search', {
             id: 'law-chapters-search',
             list_id: 'law-chapters',
@@ -71,6 +72,7 @@
           <p id="law-chapters-count" class="c-chapter-search__count" role="status">
             {%- trans %}Showing 1 Chapter{% plural count %}Showing {{ count }} Chapters{% endtrans -%}
           </p>
+          {% endif %}
           {{ include('nys:law-teaser-list', {
             level: level,
             list_items: list_items,

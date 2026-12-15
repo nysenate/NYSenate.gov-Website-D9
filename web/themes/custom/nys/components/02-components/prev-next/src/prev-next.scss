@@ -22,6 +22,20 @@
 
   &:has(> :nth-last-child(2):first-child) {
     column-rule: 2px solid var(--nys-color-dash-grey-2);
+
+    @supports not (row-rule: 1px solid black) {
+      > :first-child {
+        position: relative;
+        &::after {
+          content: '';
+          position: absolute;
+          right: calc(-1 * var(--nys-space-layout-20sm));
+          width: 2px;
+          height: 100%;
+          background: var(--nys-color-dash-grey-2);
+        }
+      }
+    }
   }
 }
 

@@ -44,8 +44,16 @@
 .c-law-teaser__text {
   p {
     margin: 0;
-    margin-block-end: var(--nys-space-2);
+    margin-block-end: var(--nys-space-8);
     @include type-scale(body, small);
+    font-family: var(--nys-ff-sans);
     color: var(--nys-color-dark-gray);
+  }
+
+  em {
+    .nys-openleg-search-results-container & {
+      font-style: normal;
+      font-family: var(--nys-ff-sans-bold);
+    }
   }
 }

@@ -422,7 +422,8 @@ class MainController extends ControllerBase {
           ));
           $results[] = [
             'name' => implode(' ', [$lawId, $docType, $docLevelId]),
-            'description' => $title,
+            // Highlighted titles contain <em>; the formatter escapes the rest.
+            'description' => Markup::create($this->entryTextFormatter->formatSnippet($title)),
             'text' => $highlights,
             'byline' => $activeDate,
             'url' => $url,

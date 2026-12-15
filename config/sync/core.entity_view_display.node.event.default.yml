@@ -14,6 +14,7 @@ dependencies:
     - field.field.node.event.field_event_type
     - field.field.node.event.field_feature_image
     - field.field.node.event.field_featured
+    - field.field.node.event.field_hero_text
     - field.field.node.event.field_image_main
     - field.field.node.event.field_issues
     - field.field.node.event.field_location
@@ -141,6 +142,13 @@ content:
       format_custom_true: ''
     third_party_settings: {  }
     weight: 5
+    region: content
+  field_hero_text:
+    type: text_default
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 27
     region: content
   field_image_main:
     type: entity_reference_entity_view

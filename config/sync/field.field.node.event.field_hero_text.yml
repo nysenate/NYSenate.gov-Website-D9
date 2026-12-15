@@ -1,0 +1,26 @@
+uuid: 738840a7-ed4f-4526-a9b0-5433c451f179
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_hero_text
+    - filter.format.basic_html
+    - filter.format.full_html
+    - node.type.event
+  module:
+    - text
+id: node.event.field_hero_text
+field_name: field_hero_text
+entity_type: node
+bundle: event
+label: 'Streaming Hero Text'
+description: 'Use for Happening Now events only, will show in streaming box on home page. Keep short for text to fit in box.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - basic_html
+    - full_html
+field_type: text_long

@@ -192,7 +192,7 @@ class Microsites {
   public function getMicrosites(bool $refresh = FALSE): array {
     // If local cache is empty, load from the database.
     if (!$this->cachedMicrosites) {
-      $this->cachedMicrosites = $this->cache->get(static::CACHE_NAME_MICROSITES)->data ?? [];
+      $this->cachedMicrosites = $this->cache->get($this->getMicrositesCacheId())->data ?? [];
     }
 
     // If local cache is still empty, rebuild.
@@ -201,6 +201,16 @@ class Microsites {
     }
 
     return $this->cachedMicrosites;
+  }
+
+  /**
+   * Gets the cache ID for the compiled microsite URLs on the current host.
+   *
+   * The URLs are absolute and built from the current request's host (NYS-157),
+   * so each host needs its own entry.
+   */
+  protected function getMicrositesCacheId(): string {
+    return static::CACHE_NAME_MICROSITES . ':' . $this->requestStack->getCurrentRequest()->getSchemeAndHttpHost();
   }
 
   /**
@@ -267,6 +277,25 @@ class Microsites {
         $urls[$senator_id] = $url;
       }
     }
+
+    // Save to cache. This write was removed in NYS-157, which made the URLs
+    // depend on the request host: the old cache ID had no host in it, so
+    // whichever host compiled first (e.g. www-test.nysenate.gov) had its URLs
+    // served to every other host (test-nysenate-2022.pantheonsite.io). The
+    // write was dropped instead of fixed, and getMicrosites() kept reading an
+    // entry that was never written again, so every request recompiled (NYS-364:
+    // compileMicrosites() was a hot spot in the Dec 2026 outage). The cache ID
+    // now includes the host, which restores the cache without that regression.
+    $this->cache->set(
+      $this->getMicrositesCacheId(),
+      $urls,
+      $this->cache::CACHE_PERMANENT,
+      [
+        'node_list:microsite_page',
+        'taxonomy_term_list:senator',
+        'taxonomy_term_list:microsite_page_type',
+      ],
+    );
 
     return $urls;
   }

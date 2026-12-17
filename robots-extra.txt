@@ -1,3 +1,18 @@
 User-agent: *
 Disallow: /print/view/
 Disallow: /entityprint/view/
+# Detail pages ignore ?page= and redirect it to the canonical URL
+# (nys_pagination PaginationRedirectSubscriber); asking crawlers not to
+# request those URLs saves a redirect hit for each one.
+Disallow: /node?
+Disallow: /legislation/bills/*/*?page=
+Disallow: /legislation/resolutions/*/*?page=
+Disallow: /calendar/meetings/*/*/*?page=
+Disallow: /calendar/public-hearings/*/*?page=
+Disallow: /calendar/public_hearings/*/*?page=
+Disallow: /calendar/sessions/*/*?page=
+Disallow: /calendar/events/*/*/*?page=
+Disallow: /newsroom/press-releases/*/*/*?page=
+Disallow: /newsroom/articles/*/*/*?page=
+Disallow: /newsroom/in-the-news/*/*/*?page=
+Disallow: /profiles/*/*/*?page=

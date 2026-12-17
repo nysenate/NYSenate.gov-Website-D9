@@ -1,0 +1,12 @@
+services:
+  logger.channel.nys_pagination:
+    parent: logger.channel_base
+    arguments: ['nys_pagination']
+  nys_pagination.redirect_subscriber:
+    class: Drupal\nys_pagination\EventSubscriber\PaginationRedirectSubscriber
+    arguments:
+      - '@config.factory'
+      - '@datetime.time'
+      - '@logger.channel.nys_pagination'
+    tags:
+      - { name: event_subscriber }

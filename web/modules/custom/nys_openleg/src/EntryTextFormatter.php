@@ -26,10 +26,11 @@ use Drupal\Component\Utility\Html;
  * - <pre class="nys-openleg-entry-pre">: a block kept as written.
  * - <p class="nys-openleg-entry-heading">: a centered heading, e.g. the
  *   title of a statutory form, or "ARTICLE 4" in contents.
- * - <p class="nys-openleg-entry-toc nys-openleg-entry-toc--level-N">: a
- *   contents entry, N >= 1 for nesting (EDN: Article > Part > Subpart).
- *   When the contents have a column of section numbers (COM), the entry
- *   ends with <span class="nys-openleg-entry-toc-ref">§ N</span>.
+ * - <ul class="nys-openleg-entry-toc" role="list">: a run of contents
+ *   entries, one <li> each. A nested entry (EDN: Article > Part > Subpart)
+ *   is in a <ul role="list"> inside its parent's <li>. When the contents
+ *   have a column of section numbers (COM), the entry ends with
+ *   <span class="nys-openleg-entry-toc-ref">§ N</span>.
  */
 class EntryTextFormatter {
 
@@ -119,19 +120,73 @@ class EntryTextFormatter {
    */
   public function format(string $raw, string $doc_type = self::SECTION): string {
     $html = [];
+    // Consecutive contents entries, rendered together as one list.
+    $toc = [];
     foreach ($this->parse($raw, $doc_type) as $block) {
-      $text = Html::escape($block['text']);
-      if (isset($block['ref'])) {
-        $text .= ' <span class="nys-openleg-entry-toc-ref">§ ' . Html::escape($block['ref']) . '</span>';
+      if ($block['type'] === 'toc') {
+        $toc[] = $block;
+        continue;
       }
+      if ($toc) {
+        $html[] = $this->formatContentsList($toc);
+        $toc = [];
+      }
+      $text = Html::escape($block['text']);
       $html[] = match ($block['type']) {
         'pre' => '<pre class="nys-openleg-entry-pre">' . $text . '</pre>',
         'note' => '<p class="nys-openleg-entry-note">' . $text . '</p>',
         'heading' => '<p class="nys-openleg-entry-heading">' . $text . '</p>',
-        'toc' => '<p class="nys-openleg-entry-toc nys-openleg-entry-toc--level-' . $block['level'] . '">' . $text . '</p>',
         default => '<p>' . $text . '</p>',
       };
     }
+    if ($toc) {
+      $html[] = $this->formatContentsList($toc);
+    }
+    return implode("\n", $html);
+  }
+
+  /**
+   * Formats a run of contents entries as nested lists.
+   *
+   * A deeper entry opens a list inside the entry above it. The parser never
+   * skips a level, but if it did, the entry would nest only one level down.
+   *
+   * @param array $blocks
+   *   Consecutive 'toc' blocks, see parse().
+   *
+   * @return string
+   *   Safe HTML: a <ul>, with role="list" since the theme removes bullets,
+   *   which makes Safari/VoiceOver drop the list semantics.
+   */
+  protected function formatContentsList(array $blocks): string {
+    $html = [];
+    // The number of open lists.
+    $depth = 0;
+    foreach ($blocks as $block) {
+      $level = max(1, min($block['level'], $depth + 1));
+      if ($level > $depth) {
+        $html[] = $depth ? '<ul role="list">' : '<ul class="nys-openleg-entry-toc" role="list">';
+        $depth++;
+      }
+      else {
+        $html[] = '</li>';
+        for (; $depth > $level; $depth--) {
+          $html[] = '</ul>';
+          $html[] = '</li>';
+        }
+      }
+      $text = Html::escape($block['text']);
+      if (isset($block['ref'])) {
+        $text .= ' <span class="nys-openleg-entry-toc-ref">§ ' . Html::escape($block['ref']) . '</span>';
+      }
+      $html[] = '<li>' . $text;
+    }
+    $html[] = '</li>';
+    for (; $depth > 1; $depth--) {
+      $html[] = '</ul>';
+      $html[] = '</li>';
+    }
+    $html[] = '</ul>';
     return implode("\n", $html);
   }
 

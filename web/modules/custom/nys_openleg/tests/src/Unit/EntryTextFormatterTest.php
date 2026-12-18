@@ -255,7 +255,7 @@ class EntryTextFormatterTest extends UnitTestCase {
     }
 
     $html = $this->formatter->format('  1.  Short title           1\n  2.  Department           10\n  3.  Officers & employees 50', 'ARTICLE');
-    $this->assertStringContainsString('<p class="nys-openleg-entry-toc nys-openleg-entry-toc--level-1">3. Officers &amp; employees <span class="nys-openleg-entry-toc-ref">§ 50</span></p>', $html);
+    $this->assertStringContainsString("<li>3. Officers &amp; employees <span class=\"nys-openleg-entry-toc-ref\">§ 50</span>\n</li>", $html);
   }
 
   /**
@@ -277,6 +277,55 @@ class EntryTextFormatterTest extends UnitTestCase {
 
     $levels = array_column($this->parseFixture('EDN_T2'), 'level', 'text');
     $this->assertSame(2, $levels['Part II-District clerk; treasurer; collector (§§ 2121-2130).']);
+  }
+
+  /**
+   * Contents entries become nested lists, one per run between headings.
+   */
+  public function testContentsLists(): void {
+    $dir = __DIR__ . '/../../fixtures/entry-text/';
+    $html = $this->formatter->format(file_get_contents($dir . 'EDN.txt'), 'CHAPTER');
+    $dom = new \DOMDocument();
+    $dom->loadHTML('<?xml encoding="utf-8"?><body>' . $html . '</body>', LIBXML_NOERROR);
+    $xpath = new \DOMXPath($dom);
+
+    // Every nested list is inside a list item, and every list is marked.
+    $this->assertSame(0, $xpath->query('//ul[not(@role="list")]')->length);
+    $this->assertSame(0, $xpath->query('//ul/ul')->length);
+    $this->assertSame(0, $xpath->query('//li[not(parent::ul)]')->length);
+    // One item per entry.
+    $entries = $this->textsOfType($this->parseFixture('EDN'), 'toc');
+    $this->assertSame(count($entries), $xpath->query('//li')->length);
+
+    // Article > Part > Subpart.
+    $subpart = $xpath->query('//li[starts-with(., "Subpart I - General provisions")]')->item(0);
+    $part = $subpart->parentNode->parentNode;
+    $article = $part->parentNode->parentNode;
+    $this->assertStringStartsWith('Part II - Student financial aid', $part->textContent);
+    $this->assertStringStartsWith('14 New York state higher education services corporation', $article->textContent);
+    $this->assertSame('nys-openleg-entry-toc', $article->parentNode->getAttribute('class'));
+
+    // A heading between entries ends one list and starts another.
+    $html = $this->formatter->format(file_get_contents($dir . 'TAX_A22.txt'), 'ARTICLE');
+    $this->assertGreaterThan(1, substr_count($html, '<ul class="nys-openleg-entry-toc"'));
+    $this->assertSame(substr_count($html, '<ul'), substr_count($html, '</ul>'));
+    $this->assertSame(substr_count($html, '<li>'), substr_count($html, '</li>'));
+  }
+
+  /**
+   * A skipped level nests only one level down.
+   */
+  public function testContentsListSkippedLevel(): void {
+    $method = new \ReflectionMethod($this->formatter, 'formatContentsList');
+    $html = $method->invoke($this->formatter, [
+      ['type' => 'toc', 'text' => 'A', 'level' => 2],
+      ['type' => 'toc', 'text' => 'B', 'level' => 3],
+      ['type' => 'toc', 'text' => 'C', 'level' => 1],
+    ]);
+    $this->assertSame(
+      "<ul class=\"nys-openleg-entry-toc\" role=\"list\">\n<li>A\n<ul role=\"list\">\n<li>B\n</li>\n</ul>\n</li>\n<li>C\n</li>\n</ul>",
+      $html
+    );
   }
 
   /**
@@ -315,8 +364,14 @@ class EntryTextFormatterTest extends UnitTestCase {
     $html = $this->formatter->format(str_repeat(' ', 31) . 'ARTICLE 4\nSection 50.   <b>Kinds</b>.\n            Part I - Fees.', 'ARTICLE');
     $this->assertSame(
       "<p class=\"nys-openleg-entry-heading\">ARTICLE 4</p>\n"
-      . "<p class=\"nys-openleg-entry-toc nys-openleg-entry-toc--level-1\">Section 50. &lt;b&gt;Kinds&lt;/b&gt;.</p>\n"
-      . '<p class="nys-openleg-entry-toc nys-openleg-entry-toc--level-2">Part I - Fees.</p>',
+      . "<ul class=\"nys-openleg-entry-toc\" role=\"list\">\n"
+      . "<li>Section 50. &lt;b&gt;Kinds&lt;/b&gt;.\n"
+      . "<ul role=\"list\">\n"
+      . "<li>Part I - Fees.\n"
+      . "</li>\n"
+      . "</ul>\n"
+      . "</li>\n"
+      . '</ul>',
       $html
     );
   }

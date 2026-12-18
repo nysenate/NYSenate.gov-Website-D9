@@ -45,20 +45,37 @@
   tab-size: 8;
 }
 
+.nys-openleg-entry-toc,
+.nys-openleg-entry-toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .nys-openleg-entry-toc {
-  margin: 0 0 0.45em;
+  margin-block-end: 0.85em;
+}
+
+// Hanging indent: a wrapped title lines up after the number.
+.nys-openleg-entry-toc li {
+  margin: 0;
   padding-left: 1.25em;
   text-indent: -1.25em;
+  @include type-scale(body, default);
+  color: var(--nys-color-black-2);
+}
+
+.nys-openleg-entry-toc li + li,
+.nys-openleg-entry-toc ul {
+  margin-block-start: 0.45em;
+}
+
+// A nested list sits inside its parent's padding; this adds the rest of
+// the 1.5em step between levels.
+.nys-openleg-entry-toc ul {
+  margin-inline-start: 0.25em;
 }
 
 .nys-openleg-entry-toc-ref {
   white-space: nowrap;
-}
-
-.nys-openleg-entry-toc--level-2 {
-  margin-left: 1.5em;
-}
-
-.nys-openleg-entry-toc--level-3 {
-  margin-left: 3em;
 }

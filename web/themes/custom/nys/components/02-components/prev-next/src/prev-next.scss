@@ -5,7 +5,7 @@
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   column-gap: 40px;
   padding-block: var(--nys-space-gap-small);
   padding-inline: var(--nys-space-layout-20sm);
@@ -21,6 +21,7 @@
   }
 
   &:has(> :nth-last-child(2):first-child) {
+    grid-template-columns: 1fr 1fr;
     column-rule: 2px solid var(--nys-color-dash-grey-2);
 
     @supports not (row-rule: 1px solid black) {

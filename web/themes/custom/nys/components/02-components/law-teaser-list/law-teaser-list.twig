@@ -2,7 +2,7 @@
 {% if id %}
   {% set attributes = attributes.setAttribute('id', id) %}
 {% endif %}
-<ul{{ attributes.addClass('c-law-teaser-list', 'c-law-teaser-list--' ~ level) }}>
+<ul{{ attributes.addClass('c-law-teaser-list', 'c-law-teaser-list--' ~ level).setAttribute('role', 'list') }}>
   {% for item in list_items %}
     {% set letter = jump_return ? item.name|first|upper %}
     {% set is_target = jump_return and letter not in seen %}

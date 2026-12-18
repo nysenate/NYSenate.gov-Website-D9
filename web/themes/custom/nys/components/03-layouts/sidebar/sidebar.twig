@@ -1,0 +1,17 @@
+
+{% set classes = [
+  'l-sidebar',
+] %}
+{% if sidebar %}
+  {% set classes = classes|merge(['l-sidebar--has-sidebar']) %}
+{% endif %}
+<section {{ attributes.addClass(classes) }}>
+  <div class="l-sidebar__content">
+    {% block content %}{% endblock %}
+  </div>
+  {% if sidebar %}
+  <div class="l-sidebar__sidebar">
+    {% block sidebar %}{{ sidebar }}{% endblock %}
+  </div>
+  {% endif %}
+</section>

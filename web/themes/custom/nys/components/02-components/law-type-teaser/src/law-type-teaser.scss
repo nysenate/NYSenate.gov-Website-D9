@@ -1,0 +1,25 @@
+@use 'partials' as *;
+
+.c-law-type-teaser {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nys-space-gap-28);
+
+  .u-button {
+    width: fit-content;
+  }
+}
+
+.c-law-type-teaser__title {
+  margin: 0;
+  @include type-scale(heading, card);
+  font-family: var(--nys-ff-serif-regular);
+  color: var(--nys-color-black);
+}
+
+.c-law-type-teaser__content {
+  > * {
+    margin: 0;
+    font-family: var(--nys-ff-serif-regular);
+  }
+}

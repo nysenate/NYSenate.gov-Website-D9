@@ -1,0 +1,74 @@
+@use 'partials' as *;
+
+.c-alpha-nav {
+  margin-block-end: var(--nys-space-layout-40);
+  padding-block-end: var(--nys-space-layout-32);
+  // Back links land here; clear the collapsed sticky header.
+  scroll-margin-block-start: 160px;
+
+  // Focused only as the target of a back link; the letters show focus.
+  &:focus {
+    outline: none;
+  }
+}
+
+.c-alpha-nav__label {
+  @include type-scale(body, label);
+  margin: 0;
+  margin-block-end: var(--nys-space-8);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--nys-ff-sans);
+  font-weight: var(--nys-fw-normal);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--nys-color-black-2);
+}
+
+.c-alpha-nav__icon {
+  display: inline-flex;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+.c-alpha-nav__letters {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+
+  > li {
+    margin: 0;
+    margin-block-start: -2px;
+    margin-inline-end: -2px;
+    border: 2px solid var(--nys-color-dash-grey-3);
+
+    @include bp-min(xl) {
+      border-block-start: none;
+      border-block-end: none;
+    }
+  }
+}
+
+.c-alpha-nav__letter {
+  display: block;
+  padding-block: var(--nys-space-8);
+  text-align: center;
+  font-family: var(--nys-ff-sans);
+  @include type-scale(body, anchor);
+  color: var(--nys-color-button-blue);
+
+  &[href]:hover {
+    text-decoration: underline;
+  }
+
+  &[aria-disabled="true"] {
+    color: var(--nys-color-dash-grey-1);
+    cursor: default;
+  }
+}

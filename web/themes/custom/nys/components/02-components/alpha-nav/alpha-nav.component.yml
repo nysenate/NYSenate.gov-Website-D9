@@ -1,0 +1,27 @@
+$schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
+name: Alpha Nav
+status: "experimental"
+description: >
+  "Jump to a letter" links, A to Z. Letters with no target are rendered
+  without an href and with aria-disabled. The nav itself is focusable
+  (tabindex -1) so "back to letter navigation" links can return to it.
+props:
+  type: object
+  required:
+    - id
+    - target_prefix
+  properties:
+    id:
+      type: string
+      title: ID
+      description: The id of the nav element, used as the target of back links.
+    target_prefix:
+      type: string
+      title: Target prefix
+      description: Letter links point to "#" ~ target_prefix ~ the lowercase letter.
+    available:
+      type: array
+      title: Available letters
+      description: Uppercase letters that have a target. Other letters are disabled.
+      items:
+        type: string

@@ -1,0 +1,14 @@
+<header class="c-headline">
+  <div class="c-headline__content">
+    {% block top %}{% endblock %}
+    <h1 class="c-headline__title">
+      {% if subtitle %}{{ [label, subtitle]|join(': ') }}{% else %}{{ label }}{% endif %}
+    </h1>
+    {% if detail %}
+      <p class="c-headline__detail">{{ detail }}</p>
+    {% endif %}
+  </div>
+  <div class="c-headline__icon">
+    {% block icon %}{% endblock %}
+  </div>
+</header>

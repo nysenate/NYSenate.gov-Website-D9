@@ -1,0 +1,20 @@
+{% set id = 'entry'|clean_unique_id %}
+<div class="c-entry">
+  <div class="c-entry__heading">
+    <h3 class="c-entry__title">{{ docType|title }} {{ 'Contents'|t }}</h3>
+    {{ include('nys:text-button', {
+      label: 'Copy text'|t,
+      icon: 'copy-outline',
+      type: 'button',
+      attributes: create_attribute({
+        'hidden': true,
+        'data-entry': id,
+        'aria-label': 'Copy entry to clipboard'|t,
+        'class': ['visually-hidden'],
+      })
+    }, with_context = false) }}
+  </div>
+  <div class="c-entry__text" id="{{ id }}">
+    {% block text %}{{ text }}{% endblock %}
+  </div>
+</div>

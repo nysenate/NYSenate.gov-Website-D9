@@ -32,6 +32,12 @@ regions:
 libraries:
   - nys/global
 
+libraries-override:
+  nys_openleg/openleg:
+    css:
+      theme:
+        assets/nys_openleg.css: false
+
 # NOTE: Twig namespaces (@rain_theme, @nysenate_theme) are inherited from the
 # parent theme (nysenate_theme). Do not re-declare them here, as the paths
 # would be resolved relative to this theme directory where they don't exist,

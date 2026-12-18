@@ -1,0 +1,45 @@
+@use 'partials' as *;
+
+:root {
+  --nys-law-breadcrumbs-gap: 8px;
+
+  @include bp-min(tablet) {
+    --nys-law-breadcrumbs-gap: 12px;
+  }
+}
+
+.c-law-breadcrumbs__items,
+.c-law-breadcrumbs__item {
+  align-items: center;
+  display: flex;
+  gap: var(--nys-law-breadcrumbs-gap);
+  margin-top: 0;
+
+  @include bp-min(sm) {
+    font-size: 14px;
+    gap: 6px;
+  }
+}
+
+.c-law-breadcrumbs__items {
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.c-law-breadcrumbs__link,
+.c-law-breadcrumbs__divider,
+.c-law-breadcrumbs__current {
+  @include type-scale(body, law-breadcrumbs);
+  font-family: var(--nys-ff-sans);
+  color: var(--nys-color-dark-blue);
+}
+
+.c-law-breadcrumbs__link {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  transition: text-decoration-color .35s ease-in-out;
+
+  &:hover {}
+}

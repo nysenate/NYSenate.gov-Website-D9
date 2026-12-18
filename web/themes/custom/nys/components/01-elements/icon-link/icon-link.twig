@@ -1,0 +1,6 @@
+<a href="{{ url }}" class="c-icon-link">
+  {% if icon %}
+    {{ source('@nys/images/icons/' ~ icon ~ '.svg') }}
+  {% endif %}
+  <span class="c-icon-link__label">{{ label }}</span>
+</a>

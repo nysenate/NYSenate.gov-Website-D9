@@ -1,0 +1,94 @@
+uuid: 1671d4c8-909a-42d6-a6cd-51d3c7ad3a5f
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.field.taxonomy_term.law_type.field_law_type_button_label
+    - field.field.taxonomy_term.law_type.field_law_type_code
+    - field.field.taxonomy_term.law_type.field_law_type_label
+    - field.field.taxonomy_term.law_type.field_law_type_subtitle
+    - taxonomy.vocabulary.law_type
+  module:
+    - path
+    - text
+id: taxonomy_term.law_type.default
+targetEntityType: taxonomy_term
+bundle: law_type
+mode: default
+content:
+  description:
+    type: text_textarea
+    weight: 4
+    region: content
+    settings:
+      rows: 5
+      placeholder: ''
+    third_party_settings: {  }
+  field_law_type_button_label:
+    type: string_textfield
+    weight: 5
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  field_law_type_code:
+    type: string_textfield
+    weight: 1
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  field_law_type_label:
+    type: string_textfield
+    weight: 2
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  field_law_type_subtitle:
+    type: string_textfield
+    weight: 3
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  langcode:
+    type: language_select
+    weight: 6
+    region: content
+    settings:
+      include_locked: true
+    third_party_settings: {  }
+  name:
+    type: string_textfield
+    weight: 0
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  path:
+    type: path
+    weight: 8
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  simple_sitemap:
+    weight: 7
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  status:
+    type: boolean_checkbox
+    weight: 9
+    region: content
+    settings:
+      display_label: true
+    third_party_settings: {  }
+hidden:
+  publish_on: true
+  unpublish_on: true

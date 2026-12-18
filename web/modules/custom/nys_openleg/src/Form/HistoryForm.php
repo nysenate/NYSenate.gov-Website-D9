@@ -4,6 +4,7 @@ namespace Drupal\nys_openleg\Form;
 
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Url;
 use Drupal\nys_openleg_api\Statute;
 
 /**
@@ -53,36 +54,32 @@ class HistoryForm extends FormBase {
     $dates = $statute->getPublishDates();
     rsort($dates);
 
-    // Build the milestone banner with conditional link or text.
-    $is_most_recent = ($current === $latest);
-    if ($is_most_recent) {
-      $milestone_html = '<div class="nys-openleg-history-published">'
-        . 'Viewing most recent revision (from ' . $current . ')'
-        . '</div>';
-    }
-    else {
-      $milestone_html = '<div class="nys-openleg-history-published">'
-        . 'Viewing historical revision (from ' . $current . ')<br />'
-        . '<a href="javascript:void(0);" class="nys-openleg-history-view-latest" data-latest="' . htmlspecialchars($latest) . '">Click here to view most recent revision (' . $latest . ')</a>'
-        . '</div>';
-    }
-
     // Render the history form.
     return [
-      '#attached' => [
-        'library' => ['nys_openleg/history-form'],
-      ],
       'milestone' => [
-        '#markup' => $milestone_html,
+        '#theme' => 'nys_openleg_history_milestone',
+        '#current' => $current,
+        '#latest' => $latest,
+        '#is_most_recent' => ($current === $latest),
+        // Viewing the base URL (without a POSTed milestone) shows the latest.
+        '#latest_url' => Url::fromRoute('<current>')->toString(),
       ],
       'history' => [
         '#type' => 'select',
-        '#empty_option' => '-- Choose a Date --',
+        '#empty_option' => $this->t('-- Choose a Date --'),
         '#options' => array_combine($dates, $dates),
         '#default_value' => $current,
-        '#title' => 'View historical revision as of: ',
-        '#attributes' => [
-          'onChange' => 'this.form.submit();',
+        '#title' => $this->t('View historical revision as of:'),
+        '#title_display' => 'none',
+      ],
+      'actions' => [
+        '#type' => 'actions',
+        'submit' => [
+          // Submit elements render via #theme_wrappers (not #theme); this
+          // suggestion falls back to input__submit when no template exists.
+          '#theme_wrappers' => ['input__submit__nys_openleg_history'],
+          '#type' => 'submit',
+          '#value' => $this->t('View'),
         ],
       ],
     ];
@@ -91,9 +88,13 @@ class HistoryForm extends FormBase {
   /**
    * {@inheritdoc}
    *
-   * Submissions are handled by MainController::browse().
+   * Submissions are handled by MainController::browse(), which reads the
+   * POSTed 'history' value directly.  Redirects must be disabled, otherwise
+   * the submit button causes a redirect to a GET request and the selected
+   * milestone is lost.
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
+    $form_state->disableRedirect();
   }
 
 }

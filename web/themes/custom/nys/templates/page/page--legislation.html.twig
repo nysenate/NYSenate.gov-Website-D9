@@ -1,6 +1,7 @@
 {% extends "@nysenate_theme/src/templates/layout/page.html.twig" %}
 
 {% block main %}
+<main role="main">
   <a id="main-content" tabindex="-1"></a>
 
   {% embed "nys:container" with {
@@ -11,4 +12,5 @@
       {{ page.content }}
     {% endblock %}
   {% endembed %}
+</main>
 {% endblock %}

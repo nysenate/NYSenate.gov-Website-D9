@@ -30,13 +30,18 @@
         &::after {
           content: '';
           position: absolute;
-          right: calc(-1 * var(--nys-space-layout-20sm));
+          right: -21px; // half gap + half width
           width: 2px;
           height: 100%;
           background: var(--nys-color-dash-grey-2);
         }
       }
     }
+  }
+
+  li {
+    margin: 0;
+    padding: 0;
   }
 }
 

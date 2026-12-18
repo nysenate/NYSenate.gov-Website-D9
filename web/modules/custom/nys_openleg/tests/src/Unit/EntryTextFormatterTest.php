@@ -234,6 +234,31 @@ class EntryTextFormatterTest extends UnitTestCase {
   }
 
   /**
+   * A column of section numbers ends each entry and is kept apart.
+   */
+  public function testContentsRefs(): void {
+    $blocks = array_values(array_filter($this->parseFixture('COM'), fn($b) => $b['type'] === 'toc'));
+    $this->assertCount(41, $blocks);
+    $this->assertSame(['type' => 'toc', 'text' => '1. Short title; definitions', 'level' => 1, 'ref' => '1'], $blocks[0]);
+    $this->assertSame('5-E*2. Empire state brewery trails program', $blocks[13]['text']);
+    $this->assertSame('181-c*2', $blocks[13]['ref']);
+    // A long title leaves one space before the number.
+    $this->assertSame('6. New York State Economic Development Power Allocation Board', $blocks[15]['text']);
+    $this->assertSame('182', $blocks[15]['ref']);
+    // A wrapped title takes the number from its last line.
+    $this->assertSame('28. Semiconductor Manufacturing Workforce Training Incentive Program', end($blocks)['text']);
+    $this->assertSame('501', end($blocks)['ref']);
+
+    // Contents without such a column have no refs.
+    foreach (['ABC', 'EDN', 'PEN', 'TAX_A22'] as $name) {
+      $this->assertSame([], array_column($this->parseFixture($name), 'ref'), $name);
+    }
+
+    $html = $this->formatter->format('  1.  Short title           1\n  2.  Department           10\n  3.  Officers & employees 50', 'ARTICLE');
+    $this->assertStringContainsString('<p class="nys-openleg-entry-toc nys-openleg-entry-toc--level-1">3. Officers &amp; employees <span class="nys-openleg-entry-toc-ref">§ 50</span></p>', $html);
+  }
+
+  /**
    * Nested parts and subparts get deeper levels.
    */
   public function testContentsNesting(): void {

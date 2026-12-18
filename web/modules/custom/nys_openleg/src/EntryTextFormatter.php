@@ -28,6 +28,8 @@ use Drupal\Component\Utility\Html;
  *   title of a statutory form, or "ARTICLE 4" in contents.
  * - <p class="nys-openleg-entry-toc nys-openleg-entry-toc--level-N">: a
  *   contents entry, N >= 1 for nesting (EDN: Article > Part > Subpart).
+ *   When the contents have a column of section numbers (COM), the entry
+ *   ends with <span class="nys-openleg-entry-toc-ref">§ N</span>.
  */
 class EntryTextFormatter {
 
@@ -46,6 +48,19 @@ class EntryTextFormatter {
    * Named groups: word (optional type word), num (the number).
    */
   const string CONTENTS_LABEL = '/^ *(?:(?<word>Article|Section|Part|Subpart|Subarticle|Title|Chapter) +)?(?<num>\d+(?:-[0-9A-Za-z]+)*(?:\*\d*)?|(?<=[a-z] )[IVXLC]+(?:-[A-Z0-9](?![a-z]))?)(?:\.(?= )| {2,}(?=\S)| +- |-(?=[A-Z]))/';
+
+  /**
+   * Matches a section number at the end of a contents line.
+   *
+   * Examples: " 1", " 181-c", " 181-c*2". Group 1 is the number, group 2
+   * its leading digits, whose end column lines up down the page.
+   */
+  const string CONTENTS_REF = '/ ((\d+)(?:-[0-9a-z]+)*(?:\*\d+)?)$/';
+
+  /**
+   * The fewest lines that make a column of section numbers.
+   */
+  const int MIN_REF_LINES = 3;
 
   /**
    * Opening phrases of an enacting clause line. Each starts a new line.
@@ -106,6 +121,9 @@ class EntryTextFormatter {
     $html = [];
     foreach ($this->parse($raw, $doc_type) as $block) {
       $text = Html::escape($block['text']);
+      if (isset($block['ref'])) {
+        $text .= ' <span class="nys-openleg-entry-toc-ref">§ ' . Html::escape($block['ref']) . '</span>';
+      }
       $html[] = match ($block['type']) {
         'pre' => '<pre class="nys-openleg-entry-pre">' . $text . '</pre>',
         'note' => '<p class="nys-openleg-entry-note">' . $text . '</p>',
@@ -163,6 +181,8 @@ class EntryTextFormatter {
    *     containers.
    *   - text: the unescaped text. For 'pre', lines are joined with "\n".
    *   - level: for 'toc' only, the nesting level, starting at 1.
+   *   - ref: for 'toc' only, when the contents have a column of section
+   *     numbers (COM): the section the entry starts at.
    */
   public function parse(string $raw, string $doc_type = self::SECTION): array {
     if (trim(str_replace(self::LINE_SEPARATOR, '', $raw)) === '') {
@@ -284,8 +304,15 @@ class EntryTextFormatter {
     $blocks = [];
     // Label columns of the open entries, outermost first.
     $stack = [];
+    $refs = $this->findContentsRefs($lines);
 
-    foreach ($lines as $line) {
+    foreach ($lines as $i => $line) {
+      // Take the section number column off first: it ends the entry.
+      $ref = NULL;
+      if (isset($refs[$i])) {
+        $ref = $refs[$i];
+        $line = rtrim(substr($line, 0, -strlen($ref)));
+      }
       $text = trim($line);
       if ($text === '') {
         continue;
@@ -297,8 +324,14 @@ class EntryTextFormatter {
 
       // An unfinished entry continues, even onto a line that looks like a
       // label (ABC: "(§§" then "30-36.)").
-      if ($previous && $previous['type'] === 'toc' && !preg_match('/[.):]$/', $previous['text'])) {
+      if ($previous
+        && $previous['type'] === 'toc'
+        && !isset($previous['ref'])
+        && !preg_match('/[.):]$/', $previous['text'])) {
         $blocks[$last]['text'] .= ' ' . $text;
+        if ($ref !== NULL) {
+          $blocks[$last]['ref'] = $ref;
+        }
         continue;
       }
 
@@ -310,7 +343,11 @@ class EntryTextFormatter {
           array_pop($stack);
         }
         $stack[] = $column;
-        $blocks[] = ['type' => 'toc', 'text' => $text, 'level' => count($stack)];
+        $block = ['type' => 'toc', 'text' => $text, 'level' => count($stack)];
+        if ($ref !== NULL) {
+          $block['ref'] = $ref;
+        }
+        $blocks[] = $block;
         continue;
       }
 
@@ -337,6 +374,41 @@ class EntryTextFormatter {
     }
 
     return $blocks;
+  }
+
+  /**
+   * Finds a column of section numbers at the right of a contents list.
+   *
+   * Some contents end each entry with the section it starts at, instead of
+   * a citation in parentheses (COM: "1.  Short title; definitions    1").
+   * The numbers are right-aligned, so their leading digits end on the same
+   * column. Only that column counts, and only if enough lines share it, so
+   * a title that happens to end in a number isn't cut.
+   *
+   * @param string[] $lines
+   *   The entry's lines.
+   *
+   * @return array
+   *   Section numbers, keyed by line index.
+   */
+  protected function findContentsRefs(array $lines): array {
+    $found = [];
+    foreach ($lines as $i => $line) {
+      if (preg_match(self::CONTENTS_REF, $line, $m, PREG_OFFSET_CAPTURE)) {
+        $found[$i] = [$m[1][0], $m[2][1] + strlen($m[2][0])];
+      }
+    }
+    if (!$found) {
+      return [];
+    }
+    $columns = array_count_values(array_column($found, 1));
+    arsort($columns);
+    $column = array_key_first($columns);
+    if ($columns[$column] < self::MIN_REF_LINES) {
+      return [];
+    }
+    $found = array_filter($found, fn($f) => $f[1] === $column);
+    return array_map(fn($f) => $f[0], $found);
   }
 
   /**

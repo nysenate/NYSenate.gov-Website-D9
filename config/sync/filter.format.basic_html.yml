@@ -40,7 +40,7 @@ filters:
     status: true
     weight: -10
     settings:
-      allowed_html: '<br> <p> <h2 id> <h3 id> <h4 id> <h5 id> <h6 id> <cite> <dl> <dt> <dd> <span> <drupal-entity data-entity-type data-entity-uuid data-entity-substitution data-align data-caption> <div data-oembed-url> <blockquote cite> <ul type> <ol type start> <img data-entity-substitution src alt height width data-entity-uuid data-entity-type data-caption data-align> <a hreflang accesskey id rel target title href data-entity-type data-entity-uuid data-entity-substitution> <drupal-media title data-entity-type data-entity-uuid alt data-view-mode data-caption data-align> <strong> <em> <li>'
+      allowed_html: '<a hreflang accesskey id rel target title href data-entity-type data-entity-uuid data-entity-substitution> <blockquote cite> <br> <cite> <dd> <div data-oembed-url> <dl> <drupal-entity data-entity-type data-entity-uuid data-entity-substitution data-align data-caption> <drupal-media title data-entity-type data-entity-uuid alt data-view-mode data-caption data-align> <dt> <em> <h2 id> <h3 id> <h4 id> <h5 id> <h6 id> <img data-entity-substitution src alt height width data-entity-uuid data-entity-type data-caption data-align> <li> <ol type start> <p> <span> <strong> <ul type>'
       filter_html_help: false
       filter_html_nofollow: false
   filter_image_lazy_load:
@@ -63,6 +63,7 @@ filters:
     weight: -11
     settings:
       title: false
+      media_substitution: metadata
   media_embed:
     id: media_embed
     provider: media

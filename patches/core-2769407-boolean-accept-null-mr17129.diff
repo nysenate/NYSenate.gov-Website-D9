@@ -1,0 +1,316 @@
+diff --git a/core/modules/views/config/schema/views.filter.schema.yml b/core/modules/views/config/schema/views.filter.schema.yml
+index 7e42909c130e273a65cdf7ecbb6d529ec932ed6b..549f4e08ca4a145c2bd0f0cf27639441a6446c7e 100644
+--- a/core/modules/views/config/schema/views.filter.schema.yml
++++ b/core/modules/views/config/schema/views.filter.schema.yml
+@@ -6,6 +6,11 @@ views.filter.*:
+ views.filter.boolean:
+   type: views_filter
+   label: 'Boolean'
++  mapping:
++    accept_null:
++      type: boolean
++      label: 'Accept NULL'
++      required: false
+ 
+ views_filter_boolean_string:
+   type: views_filter
+diff --git a/core/modules/views/src/Plugin/views/filter/BooleanOperator.php b/core/modules/views/src/Plugin/views/filter/BooleanOperator.php
+index af546e33a9e12ecf095cc8fc92e595bf3fa9f54b..b9d4b8284e2853acd3ffca1e2e1decb7de1669a8 100644
+--- a/core/modules/views/src/Plugin/views/filter/BooleanOperator.php
++++ b/core/modules/views/src/Plugin/views/filter/BooleanOperator.php
+@@ -134,7 +134,10 @@ public function init(ViewExecutable $view, DisplayPluginBase $display, ?array &$
+       $this->value_value = $this->definition['title'];
+     }
+ 
+-    if (isset($this->definition['accept null'])) {
++    if (array_key_exists('accept_null', $options)) {
++      $this->accept_null = (bool) $options['accept_null'];
++    }
++    elseif (isset($this->definition['accept null'])) {
+       $this->accept_null = (bool) $this->definition['accept null'];
+     }
+     elseif (isset($this->definition['accept_null'])) {
+@@ -185,6 +188,7 @@ protected function defineOptions() {
+     $options = parent::defineOptions();
+ 
+     $options['value']['default'] = FALSE;
++    $options['accept_null']['default'] = FALSE;
+ 
+     return $options;
+   }
+@@ -248,6 +252,20 @@ protected function valueForm(&$form, FormStateInterface $form_state) {
+     }
+   }
+ 
++  /**
++   * {@inheritdoc}
++   */
++  public function buildOptionsForm(&$form, FormStateInterface $form_state) {
++    parent::buildOptionsForm($form, $form_state);
++    $form['accept_null'] = [
++      '#type' => 'checkbox',
++      '#title' => $this->t('Treat a NULL value as %false-label', ['%false-label' => $this->getValueOptions()[0] ?? $this->t('false')]),
++      '#default_value' => $this->accept_null,
++      // Show and hide at the same time as the value form.
++      '#states' => $form['value']['#states'] ?? [],
++    ];
++  }
++
+   /**
+    * {@inheritdoc}
+    */
+@@ -272,12 +290,12 @@ public function adminSummary() {
+       $this->getValueOptions();
+     }
+     if (in_array($this->operator, $this->operatorValues(1), TRUE)) {
+-      $this->getValueOptions();
++      $value_options = $this->getValueOptions();
+       // Now that we have the valid options for this filter, just return the
+       // human-readable label based on the current value.  The valueOptions
+       // array is keyed with either 0 or 1, so if the current value is not
+       // empty, use the label for 1, and if it's empty, use the label for 0.
+-      return $this->operator . ' ' . $this->valueOptions[!empty($this->value)];
++      return $this->operator . ' ' . $value_options[(int) !empty($this->value)];
+     }
+ 
+     return $this->operator;
+diff --git a/core/modules/views/tests/src/Kernel/Handler/FilterBooleanOperatorTest.php b/core/modules/views/tests/src/Kernel/Handler/FilterBooleanOperatorTest.php
+index 8ac0789923d0092c16002e3bd43bcb4f066d2846..200f9ef6947ac87f0ca3425972f4982593d871b9 100644
+--- a/core/modules/views/tests/src/Kernel/Handler/FilterBooleanOperatorTest.php
++++ b/core/modules/views/tests/src/Kernel/Handler/FilterBooleanOperatorTest.php
+@@ -132,6 +132,84 @@ public function testFilterBooleanOperator(): void {
+     $this->assertIdenticalResultset($view, $expected_result, $this->columnMap);
+   }
+ 
++  /**
++   * Tests the BooleanOperator filter with the accept_null option enabled.
++   */
++  public function testAcceptNullFilterBooleanOperator(): void {
++    $view = Views::getView('test_view');
++    $view->setDisplay();
++
++    // With accept_null enabled, a FALSE filter also matches NULL values.
++    $view->displayHandlers->get('default')->overrideOption('filters', [
++      'status' => [
++        'id' => 'status',
++        'field' => 'status',
++        'table' => 'views_test_data',
++        'value' => 0,
++        'accept_null' => TRUE,
++      ],
++    ]);
++    $this->executeView($view);
++
++    $expected_result = [
++      ['id' => 2],
++      ['id' => 4],
++      ['id' => 6],
++    ];
++
++    $this->assertCount(3, $view->result);
++    $this->assertIdenticalResultset($view, $expected_result, $this->columnMap);
++
++    $view->destroy();
++    $view->setDisplay();
++
++    // With accept_null enabled, a "not FALSE" filter still excludes NULL
++    // values.
++    $view->displayHandlers->get('default')->overrideOption('filters', [
++      'status' => [
++        'id' => 'status',
++        'field' => 'status',
++        'table' => 'views_test_data',
++        'value' => 0,
++        'operator' => '!=',
++        'accept_null' => TRUE,
++      ],
++    ]);
++    $this->executeView($view);
++
++    $expected_result = [
++      ['id' => 1],
++      ['id' => 3],
++      ['id' => 5],
++    ];
++
++    $this->assertCount(3, $view->result);
++    $this->assertIdenticalResultset($view, $expected_result, $this->columnMap);
++
++    $view->destroy();
++    $view->setDisplay();
++
++    // Without accept_null, a FALSE filter excludes NULL values.
++    $view->displayHandlers->get('default')->overrideOption('filters', [
++      'status' => [
++        'id' => 'status',
++        'field' => 'status',
++        'table' => 'views_test_data',
++        'value' => 0,
++        'accept_null' => FALSE,
++      ],
++    ]);
++    $this->executeView($view);
++
++    $expected_result = [
++      ['id' => 2],
++      ['id' => 4],
++    ];
++
++    $this->assertCount(2, $view->result);
++    $this->assertIdenticalResultset($view, $expected_result, $this->columnMap);
++  }
++
+   /**
+    * Tests the BooleanOperator empty/not empty filters.
+    */
+diff --git a/core/modules/views/tests/src/Unit/Plugin/views/filter/BooleanOperatorTest.php b/core/modules/views/tests/src/Unit/Plugin/views/filter/BooleanOperatorTest.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..de6dda497a2f846528ecd5cb688a6a851b7f5da7
+--- /dev/null
++++ b/core/modules/views/tests/src/Unit/Plugin/views/filter/BooleanOperatorTest.php
+@@ -0,0 +1,83 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\Tests\views\Unit\Plugin\views\filter;
++
++use Drupal\Tests\UnitTestCase;
++use Drupal\views\Plugin\views\display\DisplayPluginBase;
++use Drupal\views\Plugin\views\filter\BooleanOperator;
++use Drupal\views\ViewExecutable;
++use PHPUnit\Framework\Attributes\CoversClass;
++use PHPUnit\Framework\Attributes\DataProvider;
++use PHPUnit\Framework\Attributes\Group;
++
++/**
++ * Tests Drupal\views\Plugin\views\filter\BooleanOperator.
++ */
++#[CoversClass(BooleanOperator::class)]
++#[Group('Views')]
++class BooleanOperatorTest extends UnitTestCase {
++
++  /**
++   * Tests that accept_null value is properly updated.
++   */
++  #[DataProvider('provideAcceptNullInit')]
++  public function testAcceptNullInit(array $plugin_definition, array $options, bool $expected): void {
++    $plugin_definition = $plugin_definition + ['title' => $this->randomMachineName()];
++
++    $plugin = new BooleanOperator([], 'boolean', $plugin_definition);
++    $plugin->setStringTranslation($this->getStringTranslationStub());
++
++    $view = $this->prophesize(ViewExecutable::class)->reveal();
++    $display = $this->prophesize(DisplayPluginBase::class)->reveal();
++    $view->display_handler = $display;
++
++    $plugin->init($view, $view->display_handler, $options);
++    self::assertSame($expected, $plugin->accept_null);
++  }
++
++  /**
++   * Data provider for testAcceptNullInit().
++   */
++  public static function provideAcceptNullInit(): array {
++    return [
++      'default' => [
++        'plugin_definition' => [],
++        'options' => [],
++        'expected' => FALSE,
++      ],
++      'options: accept_null' => [
++        'plugin_definition' => [],
++        'options' => ['accept_null' => TRUE],
++        'expected' => TRUE,
++      ],
++      'options: accept null - not supported' => [
++        'plugin_definition' => [],
++        'options' => ['accept null' => TRUE],
++        'expected' => FALSE,
++      ],
++      'definition: accept_null' => [
++        'plugin_definition' => ['accept_null' => TRUE],
++        'options' => [],
++        'expected' => TRUE,
++      ],
++      'definition: accept null' => [
++        'plugin_definition' => ['accept null' => TRUE],
++        'options' => [],
++        'expected' => TRUE,
++      ],
++      'definition overridden by options: accept_null to FALSE' => [
++        'plugin_definition' => ['accept_null' => TRUE],
++        'options' => ['accept_null' => FALSE],
++        'expected' => FALSE,
++      ],
++      'definition overridden by options: accept_null to TRUE' => [
++        'plugin_definition' => ['accept null' => FALSE],
++        'options' => ['accept_null' => TRUE],
++        'expected' => TRUE,
++      ],
++    ];
++  }
++
++}
+diff --git a/core/modules/views_ui/tests/src/FunctionalJavascript/FilterCriteriaTest.php b/core/modules/views_ui/tests/src/FunctionalJavascript/FilterCriteriaTest.php
+index ac6d03f165a3bb024e131b79b9d42f31b1061896..0ab1ad2610e753e81ed06a5dcd9d485709fac3a5 100644
+--- a/core/modules/views_ui/tests/src/FunctionalJavascript/FilterCriteriaTest.php
++++ b/core/modules/views_ui/tests/src/FunctionalJavascript/FilterCriteriaTest.php
+@@ -181,6 +181,57 @@ public function testOperatorLabels(): void {
+     $this->assertNull($operator_label, 'The penultimate filter has no operator label after the last filter is removed.');
+   }
+ 
++  /**
++   * Tests the "accept NULL" checkbox label on a boolean filter.
++   */
++  public function testBooleanFilterAcceptNullLabel(): void {
++    $assert_session = $this->assertSession();
++    $page = $this->getSession()->getPage();
++
++    $this->drupalGet('admin/structure/views/view/content');
++    $page->find('css', '#views-add-filter')->click();
++    $assert_session->assertWaitOnAjaxRequest();
++    $page->checkField('name[node_field_data.promote]');
++    $page->find('css', '.ui-dialog-buttonset')->pressButton('Add and configure filter criteria');
++    $assert_session->assertWaitOnAjaxRequest();
++
++    // The "Is equal to" operator is selected by default, so the checkbox
++    // is visible without changing the operator.
++    $checkbox = $assert_session->waitForField('options[accept_null]');
++    $this->assertNotNull($checkbox, 'The "accept NULL" checkbox is present.');
++    $this->assertTrue($checkbox->isVisible());
++
++    $label = $page->find('css', 'label[for="' . $checkbox->getAttribute('id') . '"]');
++    $this->assertNotNull($label);
++    $this->assertEquals('Treat a NULL value as No', trim($label->getText()));
++
++    $checkbox->check();
++    $this->assertTrue($checkbox->isChecked());
++
++    // The "Is empty (NULL)" operator has no value, so the checkbox is
++    // hidden while it is selected.
++    $page->find('css', 'input[name="options[operator]"][value="empty"]')->click();
++    $page->waitFor(10, fn () => !$checkbox->isVisible());
++    $this->assertFalse($checkbox->isVisible());
++
++    // Selecting "Is equal to" again shows the checkbox, still checked.
++    $page->find('css', 'input[name="options[operator]"][value="="]')->click();
++    $page->waitFor(10, fn () => $checkbox->isVisible());
++    $this->assertTrue($checkbox->isVisible());
++    $this->assertTrue($checkbox->isChecked());
++
++    // Save the filter, then save the view, and confirm "accept_null" was
++    // persisted to the view's configuration.
++    $page->find('css', '.ui-dialog-buttonset')->pressButton('Apply');
++    $assert_session->assertWaitOnAjaxRequest();
++    $this->submitForm([], 'Save');
++
++    $view = \Drupal::entityTypeManager()->getStorage('view')->loadUnchanged('content');
++    $filters = $view->get('display')['default']['display_options']['filters'];
++    $this->assertArrayHasKey('promote', $filters);
++    $this->assertTrue($filters['promote']['accept_null']);
++  }
++
+   /**
+    * Uses the 'And/Or Rearrange' link for filters to open a dialog.
+    */

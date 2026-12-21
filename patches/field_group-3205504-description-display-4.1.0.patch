@@ -1,0 +1,333 @@
+diff --git a/config/schema/field_group.field_group_formatter_plugin.schema.yml b/config/schema/field_group.field_group_formatter_plugin.schema.yml
+index e451e97..75e8dfc 100644
+--- a/config/schema/field_group.field_group_formatter_plugin.schema.yml
++++ b/config/schema/field_group.field_group_formatter_plugin.schema.yml
+@@ -8,6 +8,14 @@ field_group.field_group_formatter_plugin.details:
+     description:
+       type: text
+       label: 'Description of the element'
++    description_display:
++      type: text
++      label: 'Where the description should appear'
++      constraints:
++        Choice:
++          - before
++          - after
++          - invisible
+     required_fields:
+       type: boolean
+       label: 'Mark for required fields'
+@@ -27,6 +35,14 @@ field_group.field_group_formatter_plugin.fieldset:
+     description:
+       type: text
+       label: 'Description of the item'
++    description_display:
++      type: text
++      label: 'Where the description should appear'
++      constraints:
++        Choice:
++          - before
++          - after
++          - invisible
+     required_fields:
+       type: boolean
+       label: 'Mark for required fields'
+@@ -70,6 +86,14 @@ field_group.field_group_formatter_plugin.tab:
+     description:
+       type: text
+       label: 'Description of the tab'
++    description_display:
++      type: text
++      label: 'Where the description should appear'
++      constraints:
++        Choice:
++          - before
++          - after
++          - invisible
+     required_fields:
+       type: boolean
+       label: 'Mark for required fields'
+diff --git a/contrib/field_group_migrate/tests/src/Traits/FieldGroupMigrationAssertionsTrait.php b/contrib/field_group_migrate/tests/src/Traits/FieldGroupMigrationAssertionsTrait.php
+index 12b48f8..a0f8195 100644
+--- a/contrib/field_group_migrate/tests/src/Traits/FieldGroupMigrationAssertionsTrait.php
++++ b/contrib/field_group_migrate/tests/src/Traits/FieldGroupMigrationAssertionsTrait.php
+@@ -31,6 +31,7 @@ trait FieldGroupMigrationAssertionsTrait {
+           'required_fields' => TRUE,
+           'show_empty_fields' => FALSE,
+           'label_as_html' => FALSE,
++          'description_display' => 'after',
+         ],
+         'format_type' => 'tab',
+         'region' => 'content',
+@@ -90,6 +91,7 @@ trait FieldGroupMigrationAssertionsTrait {
+           'required_fields' => TRUE,
+           'show_empty_fields' => FALSE,
+           'label_as_html' => FALSE,
++          'description_display' => 'after',
+         ],
+         'format_type' => 'tab',
+         'region' => 'content',
+@@ -116,6 +118,7 @@ trait FieldGroupMigrationAssertionsTrait {
+           'description' => '',
+           'show_empty_fields' => FALSE,
+           'label_as_html' => FALSE,
++          'description_display' => 'after',
+         ],
+         'format_type' => 'tab',
+         'region' => 'content',
+@@ -223,6 +226,7 @@ trait FieldGroupMigrationAssertionsTrait {
+           'description' => '',
+           'show_empty_fields' => FALSE,
+           'label_as_html' => FALSE,
++          'description_display' => 'after',
+         ],
+         'format_type' => 'tab',
+         'region' => 'content',
+@@ -239,6 +243,7 @@ trait FieldGroupMigrationAssertionsTrait {
+           'description' => '',
+           'show_empty_fields' => FALSE,
+           'label_as_html' => FALSE,
++          'description_display' => 'after',
+         ],
+         'format_type' => 'tab',
+         'region' => 'content',
+diff --git a/src/FieldGroupFormatterBase.php b/src/FieldGroupFormatterBase.php
+index 0e5ad93..9978d55 100644
+--- a/src/FieldGroupFormatterBase.php
++++ b/src/FieldGroupFormatterBase.php
+@@ -47,6 +47,13 @@ abstract class FieldGroupFormatterBase extends PluginSettingsBase implements Fie
+    */
+   protected $context;
+ 
++  /**
++   * Translated options for description_display, keyed by machine names.
++   *
++   * @var array
++   */
++  protected array $descriptionDisplayOptions = [];
++
+   /**
+    * Constructs a FieldGroupFormatterBase object.
+    *
+@@ -68,6 +75,11 @@ abstract class FieldGroupFormatterBase extends PluginSettingsBase implements Fie
+     $this->settings = $settings;
+     $this->label = $label;
+     $this->context = $group->context;
++    $this->descriptionDisplayOptions = [
++      'after' => $this->t('After'),
++      'before' => $this->t('Before'),
++      'invisible' => $this->t('Invisible'),
++    ];
+   }
+ 
+   /**
+@@ -267,4 +279,41 @@ abstract class FieldGroupFormatterBase extends PluginSettingsBase implements Fie
+     }
+   }
+ 
++  /**
++   * Gets the settings form element for the description_display property.
++   *
++   * @param int $weight
++   *   The #weight to set on the form element. Defaults to 0.
++   *
++   * @return array
++   *   Form element array for the description_display setting.
++   */
++  protected function getSettingsFormElementDescriptionDisplay($weight = 0) {
++    return [
++      '#title' => $this->t('Description display'),
++      '#type' => 'select',
++      '#options' => $this->descriptionDisplayOptions,
++      '#default_value' => $this->getSetting('description_display'),
++      '#weight' => $weight,
++    ];
++  }
++
++  /**
++   * Gets the settings summary for description_display, if any.
++   *
++   * @return string
++   *   The summary for the description_display setting, or an empty string if
++   *   the value is the default ('after').
++   */
++  protected function getSettingsSummaryDescriptionDisplay() {
++    $description = $this->getSetting('description');
++    $description_display = $this->getSetting('description_display');
++    // Only print a summary if there is a description, and description_display
++    // has been customized.
++    if (!empty($description) && $description_display !== 'after') {
++      return $this->t('Description display: @value', ['@value' => $this->descriptionDisplayOptions[$description_display]]);
++    }
++    return '';
++  }
++
+ }
+diff --git a/src/Plugin/field_group/FieldGroupFormatter/Details.php b/src/Plugin/field_group/FieldGroupFormatter/Details.php
+index 726edbb..f5a54f1 100644
+--- a/src/Plugin/field_group/FieldGroupFormatter/Details.php
++++ b/src/Plugin/field_group/FieldGroupFormatter/Details.php
+@@ -34,6 +34,7 @@ class Details extends FieldGroupFormatterBase {
+       '#title' => $this->getSetting('label_as_html') ? Markup::create(Xss::filterAdmin($this->getLabel())) : Markup::create(Html::escape($this->getLabel())),
+       '#open' => $this->getSetting('open'),
+       '#description' => $this->getSetting('description'),
++      '#description_display' => $this->getSetting('description_display'),
+     ];
+ 
+     if ($this->getSetting('id')) {
+@@ -77,6 +78,8 @@ class Details extends FieldGroupFormatterBase {
+       '#weight' => -4,
+     ];
+ 
++    $form['description_display'] = $this->getSettingsFormElementDescriptionDisplay(-3);
++
+     $form['open'] = [
+       '#type' => 'checkbox',
+       '#title' => $this->t('Display element open by default.'),
+@@ -108,6 +111,10 @@ class Details extends FieldGroupFormatterBase {
+       $summary[] = $this->t('Default state closed');
+     }
+ 
++    if ($description_display = $this->getSettingsSummaryDescriptionDisplay()) {
++      $summary[] = $description_display;
++    }
++
+     if ($this->getSetting('required_fields')) {
+       $summary[] = $this->t('Mark as required');
+     }
+@@ -122,6 +129,7 @@ class Details extends FieldGroupFormatterBase {
+     $defaults = [
+       'open' => FALSE,
+       'required_fields' => $context == 'form',
++      'description_display' => 'after',
+     ] + parent::defaultContextSettings($context);
+ 
+     if ($context == 'form') {
+diff --git a/src/Plugin/field_group/FieldGroupFormatter/Fieldset.php b/src/Plugin/field_group/FieldGroupFormatter/Fieldset.php
+index 8bb78a4..7d61a05 100644
+--- a/src/Plugin/field_group/FieldGroupFormatter/Fieldset.php
++++ b/src/Plugin/field_group/FieldGroupFormatter/Fieldset.php
+@@ -34,7 +34,7 @@ class Fieldset extends FieldGroupFormatterBase {
+       '#title' => $this->getSetting('label_as_html') ? Markup::create(Xss::filterAdmin($this->getLabel())) : Markup::create(Html::escape($this->getLabel())),
+       '#attributes' => [],
+       '#description' => $this->getSetting('description'),
+-      '#description_display' => 'after',
++      '#description_display' => $this->getSetting('description_display'),
+       // Prevent \Drupal\content_translation\ContentTranslationHandler::addTranslatabilityClue()
+       // from adding an incorrect suffix to the field group title.
+       '#multilingual' => TRUE,
+@@ -83,6 +83,8 @@ class Fieldset extends FieldGroupFormatterBase {
+       '#weight' => -4,
+     ];
+ 
++    $form['description_display'] = $this->getSettingsFormElementDescriptionDisplay(-3);
++
+     if ($this->context == 'form') {
+       $form['required_fields'] = [
+         '#type' => 'checkbox',
+@@ -106,6 +108,10 @@ class Fieldset extends FieldGroupFormatterBase {
+       $summary[] = $this->t('Mark as required');
+     }
+ 
++    if ($description_display = $this->getSettingsSummaryDescriptionDisplay()) {
++      $summary[] = $description_display;
++    }
++
+     return $summary;
+   }
+ 
+@@ -115,6 +121,7 @@ class Fieldset extends FieldGroupFormatterBase {
+   public static function defaultContextSettings($context) {
+     $defaults = [
+       'description' => '',
++      'description_display' => 'after',
+     ] + parent::defaultContextSettings($context);
+ 
+     if ($context == 'form') {
+diff --git a/src/Plugin/field_group/FieldGroupFormatter/Tab.php b/src/Plugin/field_group/FieldGroupFormatter/Tab.php
+index 79f3d1b..32744bf 100644
+--- a/src/Plugin/field_group/FieldGroupFormatter/Tab.php
++++ b/src/Plugin/field_group/FieldGroupFormatter/Tab.php
+@@ -39,6 +39,7 @@ class Tab extends FieldGroupFormatterBase {
+       '#type' => 'details',
+       '#title' => $this->getSetting('label_as_html') ? Markup::create(Xss::filterAdmin($this->getLabel())) : Markup::create(Html::escape($this->getLabel())),
+       '#description' => $this->getSetting('description'),
++      '#description_display' => $this->getSetting('description_display'),
+       '#group' => $this->group->parent_name,
+     ];
+ 
+@@ -93,6 +94,8 @@ class Tab extends FieldGroupFormatterBase {
+       '#weight' => -4,
+     ];
+ 
++    $form['description_display'] = $this->getSettingsFormElementDescriptionDisplay(-3);
++
+     $form['formatter'] = [
+       '#title' => $this->t('Default state'),
+       '#type' => 'select',
+@@ -120,6 +123,7 @@ class Tab extends FieldGroupFormatterBase {
+     $defaults = [
+       'formatter' => 'closed',
+       'description' => '',
++      'description_display' => 'after',
+       'show_empty_fields' => FALSE,
+     ] + parent::defaultContextSettings($context);
+ 
+diff --git a/tests/src/Functional/EntityDisplayTest.php b/tests/src/Functional/EntityDisplayTest.php
+index c2c830a..2dcbd7a 100644
+--- a/tests/src/Functional/EntityDisplayTest.php
++++ b/tests/src/Functional/EntityDisplayTest.php
+@@ -375,6 +375,9 @@ class EntityDisplayTest extends BrowserTestBase {
+     // Test group ids and classes.
+     $this->assertCount(1, $this->xpath("//fieldset[contains(@id, 'fieldset-id')]"), 'Correct id set on the fieldset');
+     $this->assertCount(1, $this->xpath("//fieldset[contains(@class, 'test-class')]"), 'Test class set on the fieldset');
++
++    // Test that the fieldset description is present.
++    $this->assertSession()->elementContains('css', 'fieldset#fieldset-id div#fieldset-id--description', 'test description');
+   }
+ 
+   /**
+diff --git a/tests/src/Functional/ManageDisplayTest.php b/tests/src/Functional/ManageDisplayTest.php
+index b12960f..4eaf622 100644
+--- a/tests/src/Functional/ManageDisplayTest.php
++++ b/tests/src/Functional/ManageDisplayTest.php
+@@ -91,6 +91,9 @@ class ManageDisplayTest extends BrowserTestBase {
+     $this->submitForm([], 'Create group');
+ 
+     $this->assertSession()->responseContains($this->t('New group %label successfully created.', ['%label' => $group_label]));
++    // Unless we customize the #description_display setting, we shouldn't see
++    // it in the summary.
++    $this->assertSession()->responseNotContains('Description display');
+ 
+     // Test if group is in the $groups array.
+     $groupEntity = field_group_load_field_group($group_name, 'node', $this->type, 'form', 'default');
+@@ -99,6 +102,29 @@ class ManageDisplayTest extends BrowserTestBase {
+     // Test if region key is set.
+     $this->assertEquals('hidden', $groupEntity->region);
+ 
++    // Setup another new group for testing #description_display.
++    $group_2 = [
++      'group_formatter' => $group_formatter,
++      'label' => $this->randomString(8),
++      'group_name' => mb_strtolower($this->randomMachineName()),
++    ];
++
++    // Add the other new group on the 'Manage form display' page.
++    $this->drupalGet($add_form_display);
++    $this->submitForm($group_2, 'Save and continue');
++    $details_settings = [
++      'format_settings[description_display]' => 'before',
++      // We must set a description for the description_display setting to
++      // matter.
++      'format_settings[description]' => 'Details test description',
++    ];
++    $this->submitForm($details_settings, 'Create group');
++    $this->assertSession()->pageTextContains(sprintf('New group %s successfully created.', $group_2['label']));
++
++    // Now that #description has a value and #description_display is 'before',
++    // we should see that in the summary.
++    $this->assertSession()->responseContains('Description display: Before');
++
+     // Add new group on the 'Manage display' page.
+     $this->drupalGet('admin/structure/types/manage/' . $this->type . '/display/add-group');
+     $this->submitForm($group, 'Save and continue');

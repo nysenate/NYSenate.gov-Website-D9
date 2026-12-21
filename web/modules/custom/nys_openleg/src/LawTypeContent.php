@@ -3,6 +3,8 @@
 namespace Drupal\nys_openleg;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Logger\LoggerChannelFactoryInterface;
+use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\taxonomy\TermInterface;
 
 /**
@@ -30,12 +32,24 @@ class LawTypeContent {
   protected ?array $content = NULL;
 
   /**
+   * The logger channel.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
+   */
+  protected LoggerChannelInterface $logger;
+
+  /**
    * Constructor.
    */
-  public function __construct(protected EntityTypeManagerInterface $entityTypeManager) {}
+  public function __construct(protected EntityTypeManagerInterface $entityTypeManager, LoggerChannelFactoryInterface $loggerFactory) {
+    $this->logger = $loggerFactory->get('nys_openleg');
+  }
 
   /**
    * Fetches the content of all published law type terms.
+   *
+   * If the terms can't be loaded, there is no content and the caller falls
+   * back to the API values. A term that can't be read is skipped.
    *
    * @return array
    *   Keyed by law type code, in term weight order. Each value has keys:
@@ -44,20 +58,35 @@ class LawTypeContent {
   public function byCode(): array {
     if ($this->content === NULL) {
       $this->content = [];
-      $storage = $this->entityTypeManager->getStorage('taxonomy_term');
-      $ids = $storage->getQuery()
-        ->accessCheck(FALSE)
-        ->condition('vid', self::VOCABULARY)
-        ->condition('status', 1)
-        ->sort('weight')
-        ->sort('name')
-        ->execute();
+      try {
+        $storage = $this->entityTypeManager->getStorage('taxonomy_term');
+        $ids = $storage->getQuery()
+          ->accessCheck(FALSE)
+          ->condition('vid', self::VOCABULARY)
+          ->condition('status', 1)
+          ->sort('weight')
+          ->sort('name')
+          ->execute();
+        $terms = $storage->loadMultiple($ids);
+      }
+      catch (\Throwable $e) {
+        $this->logger->error('Could not load law type terms: @msg', ['@msg' => $e->getMessage()]);
+        $terms = [];
+      }
 
       /** @var \Drupal\taxonomy\TermInterface $term */
-      foreach ($storage->loadMultiple($ids) as $term) {
-        $code = $term->get('field_law_type_code')->value;
-        if ($code && !isset($this->content[$code])) {
-          $this->content[$code] = $this->termContent($term);
+      foreach ($terms as $term) {
+        try {
+          $code = $term->get('field_law_type_code')->value;
+          if ($code && !isset($this->content[$code])) {
+            $this->content[$code] = $this->termContent($term);
+          }
+        }
+        catch (\Throwable $e) {
+          $this->logger->error('Could not read law type term @tid: @msg', [
+            '@tid' => $term->id(),
+            '@msg' => $e->getMessage(),
+          ]);
         }
       }
     }
@@ -74,6 +103,11 @@ class LawTypeContent {
 
   /**
    * Builds the content array for a term.
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
+   *   If the description can't be read.
+   * @throws \InvalidArgumentException
+   *   If one of the fields doesn't exist.
    */
   protected function termContent(TermInterface $term): array {
     $description = $term->get('description')->first();

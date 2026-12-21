@@ -54,6 +54,15 @@ class HistoryForm extends FormBase {
     $dates = $statute->getPublishDates();
     rsort($dates);
 
+    // Viewing the base URL (without a POSTed milestone) shows the latest.
+    // Without a URL, the template leaves out the link.
+    try {
+      $latest_url = Url::fromRoute('<current>')->toString();
+    }
+    catch (\Throwable) {
+      $latest_url = '';
+    }
+
     // Render the history form.
     return [
       'milestone' => [
@@ -61,8 +70,7 @@ class HistoryForm extends FormBase {
         '#current' => $current,
         '#latest' => $latest,
         '#is_most_recent' => ($current === $latest),
-        // Viewing the base URL (without a POSTed milestone) shows the latest.
-        '#latest_url' => Url::fromRoute('<current>')->toString(),
+        '#latest_url' => $latest_url,
       ],
       'history' => [
         '#type' => 'select',

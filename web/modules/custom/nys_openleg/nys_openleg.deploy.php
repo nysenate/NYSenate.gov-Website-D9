@@ -7,10 +7,15 @@
  * Runs in "drush deploy" after the config import.
  */
 
+use Drupal\Core\Utility\UpdateException;
 use Drupal\nys_openleg\LawTypeContent;
 
 /**
  * Creates the law_type terms with their initial content.
+ *
+ * @throws \Drupal\Core\Utility\UpdateException
+ *   If the terms can't be created. The hook then fails, and runs again on
+ *   the next deploy instead of being marked as done.
  */
 function nys_openleg_deploy_create_law_type_terms(): string {
   $terms = [
@@ -31,7 +36,7 @@ function nys_openleg_deploy_create_law_type_terms(): string {
     'COURT_ACTS' => [
       'name' => 'Court Acts',
       'label' => 'Court Acts of New York',
-      'description' => '<p>Text TBD</p>',
+      'description' => NULL,
       'button_label' => 'Explore court acts',
       'subtitle' => NULL,
     ],
@@ -51,34 +56,40 @@ function nys_openleg_deploy_create_law_type_terms(): string {
     ],
   ];
 
-  $storage = \Drupal::entityTypeManager()->getStorage('taxonomy_term');
   $created = [];
-  $weight = 0;
-  foreach ($terms as $code => $term) {
-    // Skip codes that already have a term, e.g. one added by hand.
-    $existing = $storage->getQuery()
-      ->accessCheck(FALSE)
-      ->condition('vid', LawTypeContent::VOCABULARY)
-      ->condition('field_law_type_code', $code)
-      ->count()
-      ->execute();
-    if (!$existing) {
-      $storage->create([
-        'vid' => LawTypeContent::VOCABULARY,
-        'name' => $term['name'],
-        'weight' => $weight,
-        'description' => [
-          'value' => $term['description'],
-          'format' => 'basic_html',
-        ],
-        'field_law_type_code' => $code,
-        'field_law_type_label' => $term['label'],
-        'field_law_type_button_label' => $term['button_label'],
-        'field_law_type_subtitle' => $term['subtitle'],
-      ])->save();
-      $created[] = $code;
+  try {
+    $storage = \Drupal::entityTypeManager()->getStorage('taxonomy_term');
+    $weight = 0;
+    foreach ($terms as $code => $term) {
+      // Skip codes that already have a term, e.g. one added by hand.
+      $existing = $storage->getQuery()
+        ->accessCheck(FALSE)
+        ->condition('vid', LawTypeContent::VOCABULARY)
+        ->condition('field_law_type_code', $code)
+        ->count()
+        ->execute();
+      if (!$existing) {
+        $storage->create([
+          'vid' => LawTypeContent::VOCABULARY,
+          'name' => $term['name'],
+          'weight' => $weight,
+          'description' => $term['description'] === NULL ? NULL : [
+            'value' => $term['description'],
+            'format' => 'basic_html',
+          ],
+          'field_law_type_code' => $code,
+          'field_law_type_label' => $term['label'],
+          'field_law_type_button_label' => $term['button_label'],
+          'field_law_type_subtitle' => $term['subtitle'],
+        ])->save();
+        $created[] = $code;
+      }
+      $weight++;
     }
-    $weight++;
+  }
+  catch (\Throwable $e) {
+    // Terms created before the error are kept, and skipped on the next run.
+    throw new UpdateException('Could not create law type terms: ' . $e->getMessage(), 0, $e);
   }
 
   return $created

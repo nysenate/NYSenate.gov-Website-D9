@@ -24,7 +24,20 @@ dependencies:
     - field.field.user.user.field_user_receive_emails
     - field.field.user.user.field_voting_auto_subscribe
   module:
+    - sdc_display
     - user
+third_party_settings:
+  sdc_display:
+    enabled: false
+    component:
+      machine_name: ''
+    mappings:
+      static:
+        props: {  }
+        slots: {  }
+      dynamic:
+        props: {  }
+        slots: {  }
 _core:
   default_config_hash: 5VkjdDDe_kM-giLC61z36ACn6Z2eMjaH63Rh6adWWpw
 id: user.user.private_message_author
@@ -38,6 +51,8 @@ content:
     weight: 0
     region: content
 hidden:
+  block_user: true
+  created: true
   field_address: true
   field_agree_to_terms: true
   field_dateofbirth: true

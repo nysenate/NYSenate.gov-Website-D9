@@ -25,7 +25,20 @@ dependencies:
     - field.field.user.user.field_voting_auto_subscribe
   module:
     - address
+    - sdc_display
     - user
+third_party_settings:
+  sdc_display:
+    enabled: false
+    component:
+      machine_name: ''
+    mappings:
+      static:
+        props: {  }
+        slots: {  }
+      dynamic:
+        props: {  }
+        slots: {  }
 id: user.user.dashboard_profile
 targetEntityType: user
 bundle: user
@@ -36,13 +49,14 @@ content:
     label: hidden
     settings: {  }
     third_party_settings: {  }
-    weight: 3
+    weight: 2
     region: content
   field_first_name:
     type: string
     label: hidden
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 0
     region: content
@@ -51,6 +65,7 @@ content:
     label: hidden
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 1
     region: content
@@ -60,9 +75,11 @@ content:
     settings:
       link: true
     third_party_settings: {  }
-    weight: 4
+    weight: 3
     region: content
 hidden:
+  block_user: true
+  created: true
   field_agree_to_terms: true
   field_dateofbirth: true
   field_district: true

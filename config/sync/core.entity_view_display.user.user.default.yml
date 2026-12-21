@@ -26,9 +26,22 @@ dependencies:
     - address
     - datetime
     - options
+    - sdc_display
     - svg_image
     - telephone
     - user
+third_party_settings:
+  sdc_display:
+    enabled: false
+    component:
+      machine_name: ''
+    mappings:
+      static:
+        props: {  }
+        slots: {  }
+      dynamic:
+        props: {  }
+        slots: {  }
 id: user.user.default
 targetEntityType: user
 bundle: user
@@ -39,7 +52,7 @@ content:
     label: above
     settings: {  }
     third_party_settings: {  }
-    weight: 13
+    weight: 12
     region: content
   field_agree_to_terms:
     type: boolean
@@ -49,7 +62,7 @@ content:
       format_custom_false: ''
       format_custom_true: ''
     third_party_settings: {  }
-    weight: 14
+    weight: 13
     region: content
   field_dateofbirth:
     type: datetime_default
@@ -73,6 +86,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 2
     region: content
@@ -88,6 +102,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 3
     region: content
@@ -96,6 +111,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 10
     region: content
@@ -105,14 +121,14 @@ content:
     settings:
       image_link: ''
       image_style: ''
+      image_loading:
+        attribute: lazy
       svg_attributes:
         width: null
         height: null
       svg_render_as_image: true
-      image_loading:
-        attribute: lazy
     third_party_settings: {  }
-    weight: 16
+    weight: 15
     region: content
   field_senator_inbox_access:
     type: entity_reference_label
@@ -144,7 +160,7 @@ content:
     settings:
       title: ''
     third_party_settings: {  }
-    weight: 15
+    weight: 14
     region: content
   field_user_receive_emails:
     type: boolean
@@ -172,6 +188,8 @@ content:
     weight: 0
     region: content
 hidden:
+  block_user: true
+  created: true
   field_last_password_reset: true
   field_password_expiration: true
   field_pending_expire_sent: true

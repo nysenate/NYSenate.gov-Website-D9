@@ -7,7 +7,7 @@
           url: item.url,
           label: item.description,
           text: item.text ?? '',
-          button_label: button_label ?? ('Explore'|t ~ ' ' ~ item.name),
+          button_label: item.button_label ?? ('Explore'|t ~ ' ' ~ item.name),
         }, with_context = false) }}
       </li>
     {% endfor %}

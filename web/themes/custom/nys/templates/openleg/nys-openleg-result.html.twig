@@ -72,7 +72,6 @@
           <p id="law-chapters-count" class="c-chapter-search__count" role="status">
             {%- trans %}Showing 1 Chapter{% plural count %}Showing {{ count }} Chapters{% endtrans -%}
           </p>
-          {% endif %}
           {{ include('nys:law-teaser-list', {
             level: level,
             list_items: list_items,
@@ -80,6 +79,13 @@
             jump_prefix: 'law-chapters-',
             jump_return: 'law-chapters-nav',
           }, with_context = false) }}
+          {% else %}
+          {# Short lists have no alpha nav, so no jump targets or back links. #}
+          {{ include('nys:law-teaser-list', {
+            level: level,
+            list_items: list_items,
+          }, with_context = false) }}
+          {% endif %}
         {% else %}
           {{ include ('nys:law-teaser-list', {
             level: level,

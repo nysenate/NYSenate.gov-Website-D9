@@ -45,9 +45,16 @@ grumphp:
     # Lint our JSON files.
     jsonlint: ~
     # For phpstan configuration see phpstan.neon.dist.
+    # PHP's default 128M is not enough for PHPStan on this codebase.
     phpstan:
+      memory_limit: 512M
     # For phpcs configuration: see phpcs.xml.dist.
+    # Only pass custom code to phpcs (matching phpcs.xml.dist's exclude-pattern).
+    # Otherwise PHP_CodeSniffer 4 fails with "No files were checked" when every
+    # staged PHP file is outside custom code (e.g. core's default.settings.php).
     phpcs:
+      whitelist_patterns:
+        - /^web\/(modules|themes|profiles)\/custom\/(.*)/
     # Lint our YAML files.
     yamllint: ~
     # Run Enlightn Security Checker.

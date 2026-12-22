@@ -1,5 +1,5 @@
 {
-    "_hash": "a06b04a05b37230db24f69d7a14f5da07251f29ed8624a095552ef90aa4df74b",
+    "_hash": "a2e000fb062222ed52bbbe329ff081011570d61e4708c221a2ec1c215fab38b6",
     "patches": {
         "drupal/core": [
             {
@@ -74,9 +74,9 @@
             },
             {
                 "package": "drupal/core",
-                "description": "2769407 - Views UI should offer a 'Treat NULL values as FALSE' on boolean field",
-                "url": "https://www.drupal.org/files/issues/2026-07-30/2769407_views_ui_null_option-11.4.4-128.patch",
-                "sha256": "ca8740de221ebc0bc0309147f1dc207dd01c3cb35e4a538e99dec6a0a571fdaa",
+                "description": "2769407 - Views UI should offer a 'Treat NULL values as FALSE' on boolean field (MR !17129)",
+                "url": "patches/core-2769407-boolean-accept-null-mr17129.diff",
+                "sha256": "8ecfc9df1262f1e66a8b660c77fca58fe634b9dd0cee7a3f7458e583e23bee4f",
                 "depth": 2,
                 "extra": {
                     "provenance": "root"
@@ -186,9 +186,9 @@
         "drupal/field_group": [
             {
                 "package": "drupal/field_group",
-                "description": "3205504 - Add support for #description_display (community snapshot: https://git.drupalcode.org/project/field_group/-/merge_requests/56)",
-                "url": "patches/field-group-3205504.patch",
-                "sha256": "f51e0e3f44082478896eccbb705407997909ebc4df534772c8dd950aac2afc0a",
+                "description": "3205504 - Add support for #description_display (MR !56, re-rolled for 4.1.0)",
+                "url": "patches/field_group-3205504-description-display-4.1.0.patch",
+                "sha256": "e28caa6ec678c9838c7b860d37c4d62d58196cd5a2793e5e655a314be182fe6c",
                 "depth": 1,
                 "extra": {
                     "provenance": "root"
@@ -235,18 +235,6 @@
                 "description": "3457368 - createProxyHeadersArray() header type error (community snapshot: https://git.drupalcode.org/project/stage_file_proxy/-/merge_requests/74)",
                 "url": "patches/stage-file-proxy-3457368.patch",
                 "sha256": "2fdec889c8a286b00dd576f2236ba79d1c05d75e7f12fb5656b90f15440eea7c",
-                "depth": 1,
-                "extra": {
-                    "provenance": "root"
-                }
-            }
-        ],
-        "drupal/entity_print": [
-            {
-                "package": "drupal/entity_print",
-                "description": "Possibility to alter http headers when we generate PDF",
-                "url": "https://www.drupal.org/files/issues/2021-08-17/entity_print-3202847-4.patch",
-                "sha256": "18aa2834a816c9e8ad00628f0bcdd69c6bb74564ed5e8d3eeeac878838ab1505",
                 "depth": 1,
                 "extra": {
                     "provenance": "root"

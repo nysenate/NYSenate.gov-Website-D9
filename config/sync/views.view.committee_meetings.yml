@@ -48,8 +48,8 @@ dependencies:
     - taxonomy
     - text
     - user
-    - views_field_compare
     - views_custom_cache_tag
+    - views_field_compare
     - views_infinite_scroll
 id: committee_meetings
 label: 'Meeting & Public Hearings Views'
@@ -1913,6 +1913,8 @@ display:
             min_placeholder: ''
             max_placeholder: ''
             placeholder: ''
+            min_label: Min
+            max_label: Max
           is_grouped: false
           group_info:
             label: ''
@@ -3270,6 +3272,8 @@ display:
             min_placeholder: ''
             max_placeholder: ''
             placeholder: ''
+            min_label: Min
+            max_label: Max
           is_grouped: false
           group_info:
             label: ''
@@ -4677,6 +4681,7 @@ display:
       contexts:
         - 'languages:language_content'
         - 'languages:language_interface'
+        - session
         - url
         - url.query_args
         - user
@@ -5312,6 +5317,8 @@ display:
             min_placeholder: ''
             max_placeholder: ''
             placeholder: ''
+            min_label: Min
+            max_label: Max
           is_grouped: false
           group_info:
             label: ''
@@ -6075,6 +6082,8 @@ display:
             min_placeholder: ''
             max_placeholder: ''
             placeholder: ''
+            min_label: Min
+            max_label: Max
           is_grouped: false
           group_info:
             label: ''

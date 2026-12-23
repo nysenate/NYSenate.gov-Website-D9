@@ -1,7 +1,7 @@
 {% set id = 'entry'|clean_unique_id %}
 <div class="c-entry">
   <div class="c-entry__heading">
-    <h3 class="c-entry__title">{{ docType|title }} {{ 'Contents'|t }}</h3>
+    <h2 class="c-entry__title">{{ docType|title }} {{ 'Contents'|t }}</h2>
     {{ include('nys:text-button', {
       label: 'Copy text'|t,
       icon: 'copy-outline',

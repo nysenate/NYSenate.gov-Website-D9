@@ -1,6 +1,6 @@
 @use 'partials' as *;
 
-.c-prev-next {
+.c-prev-next ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -55,6 +55,8 @@
 
 .c-prev-next__eyebrow {
   @include type-scale(body, label);
+  display: block;
+  color: var(--nys-color-black-2);
 }
 
 .c-prev-next__label {

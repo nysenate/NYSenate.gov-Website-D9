@@ -1,0 +1,16 @@
+@use 'partials' as *;
+
+.c-result-count {
+  margin-block-end: 40px;
+  @include bp-min(sm) {
+    margin-block-end: 20px;
+  }
+}
+
+.c-result-count__label {
+  margin: 0;
+  margin-block-end: .75rem;
+  @include type-scale(body, small);
+  font-family: var(--nys-ff-sans);
+  color: var(--nys-color-black-2);
+}

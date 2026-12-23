@@ -1,0 +1,30 @@
+@use 'partials' as *;
+
+.c-text-button {
+  @include type-scale(body, button);
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: var(--nys-ff-sans);
+  color: var(--nys-color-text-button, var(--nys-color-black-2));
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+
+  &:hover .c-text-button__label {
+    text-decoration: underline;
+  }
+}
+
+.c-text-button__icon {
+  display: inline-flex;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}

@@ -1,0 +1,2 @@
+{% set attributes = attributes.removeClass('button') %}
+{{ include('nys:button', { label: attributes.value, type: 'submit', style: 'dark' }) }}

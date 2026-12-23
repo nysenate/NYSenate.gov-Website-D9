@@ -1,0 +1,20 @@
+<nav class="c-prev-next" aria-label="{{ label|default('Previous and next section'|t) }}">
+  <ul role="list" >
+    {% if previous %}
+      <li class="c-prev-next__card">
+        <a href="{{ previous.url }}">
+          <span class="c-prev-next__eyebrow">{{ 'Previous'|t }}</span>
+          <span class="c-prev-next__label">{{ [previous.name, previous.description]|join(': ') }}</span>
+        </a>
+      </li>
+    {% endif %}
+    {% if next %}
+      <li class="c-prev-next__card">
+        <a href="{{ next.url }}">
+          <span class="c-prev-next__eyebrow">{{ 'Next'|t }}</span>
+          <span class="c-prev-next__label">{{ [next.name, next.description]|join(': ') }}</span>
+        </a>
+      </li>
+    {% endif %}
+  </ul>
+</nav>

@@ -1,0 +1,33 @@
+@use 'partials' as *;
+
+.c-law-type-list {
+  margin-block-start: 40px;
+  padding-block-start: var(--nys-space-gap-28);
+  border-block-start: 1px solid var(--nys-color-dash-grey-1);
+
+  @include bp-min(sm) {
+    margin-block-start: var(--nys-space-gap-28);
+  }
+}
+
+.c-law-type-list__title {
+  margin: 0;
+  @include type-scale(heading, title);
+  font-family: var(--nys-ff-serif-regular);
+}
+
+.c-law-type-list__list {
+  margin: 0;
+  padding: 0;
+  margin-block-start: var(--nys-space-gap-28);
+  list-style: none;
+
+  li {
+    padding: 0;
+    padding-block: var(--nys-space-gap-28);
+
+    & + li {
+      border-block-start: 1px solid var(--nys-color-dash-grey-1);
+    }
+  }
+}

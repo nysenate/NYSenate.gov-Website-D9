@@ -36,9 +36,9 @@ function nys_openleg_deploy_create_law_type_terms(): string {
     'COURT_ACTS' => [
       'name' => 'Court Acts',
       'label' => 'Court Acts of New York',
-      'description' => NULL,
+      'description' => '<p>Laws governing the organization, jurisdiction, and procedures of certain courts in New York State.</p>',
       'button_label' => 'Explore court acts',
-      'subtitle' => NULL,
+      'subtitle' => 'Laws governing certain courts in New York State',
     ],
     'RULES' => [
       'name' => 'Legislative House Rules',

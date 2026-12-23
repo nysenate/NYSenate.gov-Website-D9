@@ -7,13 +7,13 @@
     </div>
   {% endif %}
   {% if label %}
-    <h4 class="c-law-teaser__label">
+    <div class="c-law-teaser__label">
       {% if url %}
         <a href="{{ url }}">{{ label }}</a>
       {% else %}
         {{ label }}
       {% endif %}
-    </h4>
+    </div>
   {% endif %}
   {% if text %}
     <div class="c-law-teaser__text">{{ text|raw }}</div>

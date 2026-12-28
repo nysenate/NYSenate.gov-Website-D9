@@ -1,0 +1,24 @@
+$schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
+name: Headline
+status: "experimental"
+props:
+  required:
+    - label
+  properties:
+    label:
+      title: Label
+      type: string
+      description: The main title
+    subtitle:
+      title: Subtitle
+      type: ['string', 'null']
+      description: Additional title text
+    detail:
+      title: Detail
+      type: ['string', 'null']
+      description: Displays below the label
+slots:
+  top:
+    title: Top
+  icon:
+    title: Icon

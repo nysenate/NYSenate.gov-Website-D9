@@ -1,0 +1,19 @@
+uuid: 2695fe02-af1c-420e-9433-1f4f840a92ee
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.taxonomy_term.field_law_type_code
+    - taxonomy.vocabulary.law_type
+id: taxonomy_term.law_type.field_law_type_code
+field_name: field_law_type_code
+entity_type: taxonomy_term
+bundle: law_type
+label: 'Law type code'
+description: 'Must match <code>lawType</code> e.g. CONSOLIDATED see: https://legislation.nysenate.gov/static/docs/html/laws.html'
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

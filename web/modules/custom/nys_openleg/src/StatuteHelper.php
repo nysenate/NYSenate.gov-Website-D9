@@ -44,6 +44,36 @@ class StatuteHelper {
   protected static string $landingUrl = '';
 
   /**
+   * Builds an OpenLeg query which requires every word of a search term.
+   *
+   * OpenLeg passes the term to an Elasticsearch query string, which matches any
+   * word by default and does not ignore common words. Left alone, a word like
+   * "of" matches nearly every document. Terms which already use the query
+   * syntax (e.g., quotes, AND/OR/NOT, field:value) keep their meaning.
+   *
+   * @param string $term
+   *   The search term, as entered by the user.
+   *
+   * @return string
+   *   The query to send to OpenLeg.
+   */
+  public static function buildSearchQuery(string $term): string {
+    // Typographic quotes, as entered by phones, are not understood by OpenLeg.
+    $term = trim(strtr($term, ['‘' => "'", '’' => "'", '“' => '"', '”' => '"']));
+
+    // Leave the term alone if it uses any query syntax.
+    if (preg_match('/\b(AND|OR|NOT)\b|&&|\|\||["()\[\]{}:*?~^\\\\\/<>=!+]|(^|\s)-\w/', $term)) {
+      return $term;
+    }
+
+    // A symbol on its own (e.g., "&", "§") matches nothing, so requiring it
+    // would always return zero results.
+    $words = preg_grep('/[\p{L}\p{N}]/u', preg_split('/\s+/u', $term) ?: []);
+
+    return $words ? implode(' AND ', $words) : $term;
+  }
+
+  /**
    * Fetches the known law types.
    *
    * Law types are gleaned from the population of books found in OpenLeg API.

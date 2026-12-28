@@ -1,0 +1,23 @@
+@use 'partials' as *;
+
+.l-sidebar {
+  display: grid;
+}
+.l-sidebar--has-sidebar {
+  @include bp-min(md) {
+    grid-template-columns: 1fr minmax(20%, 280px);
+    column-gap: clamp(1rem, 7.5vw, 120px);
+  }
+}
+
+.l-sidebar__content {
+  @include bp-min(md) {
+    order: 0;
+  }
+}
+
+.l-sidebar__sidebar {
+  @include bp-min(md) {
+    order: 1;
+  }
+}

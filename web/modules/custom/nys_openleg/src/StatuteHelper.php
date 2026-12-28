@@ -37,6 +37,13 @@ class StatuteHelper {
   ];
 
   /**
+   * Maximum border cache lifetime for statutes.
+   *
+   * @var int
+   */
+  const int MAX_CACHE_LIFETIME = 172800;
+
+  /**
    * The base path to which the statute pages respond.
    *
    * @var string

@@ -301,8 +301,10 @@ class MainController extends ControllerBase {
 
     // Cache for 7 days, keyed by the nys_openleg:laws tag so that the admin
     // flush button and any future automated purge can invalidate all OL pages.
+    // 2026-12-28 reduce lifetime to 2 days, pending granular controls
+    // and automation w/OL's update feed.
     $ret['#cache'] = [
-      'max-age' => 604800,
+      'max-age' => StatuteHelper::MAX_CACHE_LIFETIME,
       'tags' => ['nys_openleg:laws'],
     ];
 

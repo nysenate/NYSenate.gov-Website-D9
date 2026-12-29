@@ -235,10 +235,10 @@
 
   {% if content.field_yt[0] %}
     <div class="c-block">
-      {% include '@nysenate_theme/video-embed/video-embed.twig' with {
-          video: content.field_yt
-        } only
-      %}
+      {# field--node--field-yt.html.twig already wraps each video in video-embed.
+         The label stays hidden, as it was before. A section heading may be added
+         back during the accessibility work on this template. #}
+      {{ content.field_yt|merge({'#label_display': 'hidden'}) }}
     </div>
   {% endif %}
 

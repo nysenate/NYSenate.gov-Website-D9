@@ -1,0 +1,47 @@
+@use 'partials' as *;
+
+.c-headline {
+  margin-block-end: var(--nys-space-layout-40);
+  padding-block: 20px;
+  display: grid;
+  grid-template-columns: 1fr;
+
+  @include bp-min(sm) {
+    border-left: 2px solid var(--nys-color-gold);
+    padding-inline-start: 24px;
+    grid-template-columns: 1fr 80px;
+    column-gap: 20px;
+  }
+}
+
+.c-headline__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nys-space-layout-16);
+}
+
+.c-headline__icon {
+  display: none;
+  @include bp-min(sm) {
+    display: flex;
+    align-items: center;
+  }
+
+  svg {
+    width: 100%;
+    object-fit: cover;
+  }
+}
+
+.c-headline__title {
+  margin: 0;
+  font-family: var(--nys-ff-serif-regular);
+  @include type-scale(heading, title);
+}
+
+.c-headline__detail {
+  margin: 0;
+  font-family: var(--nys-ff-serif-regular);
+  font-style: italic;
+  @include type-scale(heading, detail);
+}

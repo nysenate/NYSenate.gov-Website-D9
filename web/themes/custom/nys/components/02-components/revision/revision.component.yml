@@ -1,0 +1,29 @@
+$schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
+name: Revision
+status: "experimental"
+description: Banner describing which revision of a law is being viewed.
+props:
+  type: object
+  required:
+    - current
+  properties:
+    current:
+      type: string
+      title: Current
+      description: Publish date of the revision being viewed.
+    latest:
+      type: string
+      title: Latest
+      description: Publish date of the most recent revision.
+    is_most_recent:
+      type: boolean
+      title: Is most recent
+      description: Whether the revision being viewed is the most recent.
+    latest_url:
+      type: string
+      title: Latest URL
+      description: URL which displays the most recent revision.
+slots:
+  controls:
+    title: Controls
+    description: Revision selection controls, e.g. nys:select-submit.

@@ -364,11 +364,59 @@ jobs:
             });
 
   # ---------------------------------------------------------------------------
+  # Custom module tests
+  #
+  # Runs every PHPUnit test found in the `tests` directory of each custom
+  # module (web/modules/custom/*/tests) on the GitHub runner, using Drupal
+  # core's phpunit config. Unit tests need nothing else. SIMPLETEST_DB points
+  # at in-memory SQLite so Kernel tests added later run without a database
+  # service. Functional/browser tests are not supported here. A new module's
+  # tests are picked up automatically once they live in its `tests` directory.
+  #
+  # Does not need the multidev, so it runs in parallel with the deploy.
+  # To run locally:
+  #   vendor/bin/phpunit -c web/core web/modules/custom/*/tests
+  # ---------------------------------------------------------------------------
+  run_custom_module_tests:
+    if: startsWith(github.head_ref, 'feature/')
+    runs-on: ubuntu-latest
+    env:
+      SIMPLETEST_DB: 'sqlite://localhost/:memory:'
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ vars.PHP_VERSION }}
+          extensions: gd, sodium, zip, gmp, pdo_sqlite
+          tools: composer
+
+      - name: Get the Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer downloads to make builds faster
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Composer install
+        run: composer install --prefer-dist --no-progress
+
+      - name: Run custom module tests
+        run: vendor/bin/phpunit -c web/core web/modules/custom/*/tests
+
+  # ---------------------------------------------------------------------------
   # Slack notification — always runs after deploy and tests so a single
-  # post per PR reports the outcome of both.
+  # post per PR reports the outcome of all of them.
   # ---------------------------------------------------------------------------
   notify:
-    needs: [deploy_multidev, run_cache_tests, run_accessibility_tests]
+    needs: [deploy_multidev, run_cache_tests, run_accessibility_tests, run_custom_module_tests]
     runs-on: ubuntu-latest
     if: always() && needs.deploy_multidev.result != 'skipped'
     steps:
@@ -376,6 +424,6 @@ jobs:
         uses: slackapi/slack-github-action@v1.24.0
         with:
           channel-id: '${{ vars.SLACK_CHANNEL }}'
-          slack-message: "@${{ github.actor }} PR #${{ github.event.pull_request.number }}: ${{ github.event.pull_request.html_url }}\nDeploy: ${{ needs.deploy_multidev.result }}\nCache tests: ${{ needs.run_cache_tests.result }}\nAccessibility tests: ${{ needs.run_accessibility_tests.result }}\nPantheon: https://pr-${{ github.event.pull_request.number }}-${{ vars.PANTHEON_SITE }}.pantheonsite.io"
+          slack-message: "@${{ github.actor }} PR #${{ github.event.pull_request.number }}: ${{ github.event.pull_request.html_url }}\nDeploy: ${{ needs.deploy_multidev.result }}\nCache tests: ${{ needs.run_cache_tests.result }}\nAccessibility tests: ${{ needs.run_accessibility_tests.result }}\nCustom module tests: ${{ needs.run_custom_module_tests.result }}\nPantheon: https://pr-${{ github.event.pull_request.number }}-${{ vars.PANTHEON_SITE }}.pantheonsite.io"
         env:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}

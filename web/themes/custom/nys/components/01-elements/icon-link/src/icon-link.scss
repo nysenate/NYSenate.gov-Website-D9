@@ -1,0 +1,21 @@
+@use 'partials' as *;
+
+.c-icon-link {
+  @include type-scale(body, button);
+  font-family: var(--nys-ff-sans);
+  color: var(--nys-color-black-2);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+
+  svg {
+    width: 16px;
+    height: 16px;
+
+    path {
+      fill: currentColor;
+    }
+  }
+}

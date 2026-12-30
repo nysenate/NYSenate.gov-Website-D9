@@ -1,0 +1,12 @@
+$schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
+name: Prev Next
+status: "experimental"
+props:
+  type: object
+  properties:
+    previous:
+      type: ['object', 'null']
+      title: Previous label and link
+    next:
+      type: ['object', 'null']
+      title: Next label and link

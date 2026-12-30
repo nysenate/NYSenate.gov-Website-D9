@@ -1,0 +1,63 @@
+@use 'partials' as *;
+
+.c-pager {
+  margin-block-start: var(--nys-space-8);
+}
+
+.c-pager__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.c-pager__item {
+  margin: 0;
+  padding: 0;
+}
+
+.c-pager__item--ellipsis,
+.c-pager__link {
+  @include type-scale(body, small);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  min-height: 24px;
+  font-family: var(--nys-ff-sans);
+}
+
+.c-pager__link {
+  color: var(--nys-color-dark-blue);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &[aria-current="page"] {
+    color: var(--nys-color-black-2);
+    pointer-events: none;
+  }
+}
+
+.c-pager__icon {
+  display: inline-flex;
+
+  svg {
+    width: 13px;
+    height: 14px;
+  }
+}
+
+// The chevron icon points down.
+.c-pager__link--previous svg {
+  transform: rotate(90deg);
+}
+
+.c-pager__link--next svg {
+  transform: rotate(-90deg);
+}

@@ -41,9 +41,14 @@ class SearchForm extends FormBase {
         'search_term' => [
           '#type' => 'textfield',
           '#title' => 'Search Term',
+          // The nys theme prints the label in nys:keyword-search.
+          '#title_display' => 'none',
           '#default_value' => Xss::filter($search_term),
         ],
         'go' => [
+          // Submit elements render via #theme_wrappers (not #theme); this
+          // suggestion falls back to input__submit when no template exists.
+          '#theme_wrappers' => ['input__submit__nys_openleg_search'],
           '#type' => 'submit',
           '#value' => 'Search',
         ],

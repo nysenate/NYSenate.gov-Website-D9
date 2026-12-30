@@ -14,6 +14,8 @@ use Drupal\file\Entity\File;
 use Drupal\media\Entity\Media;
 use Drupal\nys_registration\RegistrationHelper;
 use Drupal\nys_senators\SenatorsHelper;
+use Drupal\user\LoginFinalizer;
+use Drupal\user\NotificationHandler;
 use Drupal\user\RegisterForm as UserRegisterForm;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -62,8 +64,10 @@ class RegisterForm extends UserRegisterForm {
     FileUrlGeneratorInterface $fileUrlGenerator,
     ?EntityTypeBundleInfoInterface $entity_type_bundle_info = NULL,
     ?TimeInterface $time = NULL,
+    ?LoginFinalizer $loginFinalizer = NULL,
+    ?NotificationHandler $notificationHandler = NULL,
   ) {
-    parent::__construct($entity_repository, $language_manager, $entity_type_bundle_info, $time);
+    parent::__construct($entity_repository, $language_manager, $entity_type_bundle_info, $time, $loginFinalizer, $notificationHandler);
     $this->helper = $helper;
     $this->senatorsHelper = $senatorsHelper;
     $this->tempStoreFactory = $tempStoreFactory;
@@ -73,7 +77,7 @@ class RegisterForm extends UserRegisterForm {
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container): self {
+  public static function create(ContainerInterface $container): static {
     return new static(
       $container->get('nys_registration.helper'),
       $container->get('nys_senators.senators_helper'),
@@ -82,7 +86,9 @@ class RegisterForm extends UserRegisterForm {
       $container->get('language_manager'),
       $container->get('file_url_generator'),
       $container->get('entity_type.bundle.info'),
-      $container->get('datetime.time')
+      $container->get('datetime.time'),
+      $container->get(LoginFinalizer::class),
+      $container->get(NotificationHandler::class),
     );
   }
 

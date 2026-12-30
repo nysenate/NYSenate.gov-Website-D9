@@ -1,0 +1,26 @@
+{#
+/**
+ * @file
+ * Banner describing which statute revision is being viewed.
+ *
+ * Available variables:
+ * - current: The publish date ("Y-m-d") of the revision being viewed.
+ * - latest: The publish date ("Y-m-d") of the most recent revision.
+ * - is_most_recent: TRUE if the current revision is the most recent.
+ * - latest_url: URL which displays the most recent revision. The link is
+ *   left out when it's empty.
+ */
+#}
+<div class="nys-openleg-history-published">
+  {% if is_most_recent %}
+    {{ 'Viewing most recent revision (from @date)'|t({'@date': current}) }}
+  {% else %}
+    {{ 'Viewing historical revision (from @date)'|t({'@date': current}) }}
+    {% if latest_url %}
+      <br />
+      <a href="{{ latest_url }}" class="nys-openleg-history-view-latest">
+        {{ 'View most recent revision (@date)'|t({'@date': latest}) }}
+      </a>
+    {% endif %}
+  {% endif %}
+</div>

@@ -1,0 +1,27 @@
+$schema: https://git.drupalcode.org/project/sdc/-/raw/1.x/src/metadata.schema.json
+name: Law Teaser List
+status: "experimental"
+props:
+  type: object
+  properties:
+    level:
+      type: string
+    list_items:
+      type: array
+    id:
+      type: string
+      title: ID
+      description: An id for the list, for nys:chapter-search to control.
+    jump_prefix:
+      type: string
+      title: Jump prefix
+      description: >
+        With jump_return, the first item for each letter of item.name gets the
+        id jump_prefix ~ lowercase letter, and the items get data-abbr and
+        data-name for nys:chapter-search.
+    jump_return:
+      type: string
+      title: Jump return
+      description: >
+        The id of the alpha nav. The first item for each letter gets a
+        visually hidden link back to it, as its first focusable element.

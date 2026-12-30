@@ -1,14 +1,11 @@
 {% import _self as buttons %}
-{% set classes = [
-  'u-button',
+{% set classes = ['u-button'] %}
+{% if style %}
+  {% set classes = classes|merge(['u-button--' ~ style|clean_class]) %}
+{% endif %}
 
-] %}
-
-{% macro button(label, attributes) %}
-  <button
-    {{ attributes|without('type') }}
-    type="button"
-  >
+{% macro button(label, attributes, type) %}
+  <button {{ attributes|without('type') }} type="{{ type|default('button') }}">
     {{ label }}
   </button>
 {% endmacro %}
@@ -25,6 +22,5 @@
 {% if url is not empty %}
   {{ buttons.link(label, url, attributes.addClass(classes)) }}
 {% else %}
-  {{ buttons.button(label, attributes.addClass(classes)) }}
+  {{ buttons.button(label, attributes.addClass(classes), type) }}
 {% endif %}
-

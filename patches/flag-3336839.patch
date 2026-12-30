@@ -1,0 +1,116 @@
+diff --git a/src/FlagCountManager.php b/src/FlagCountManager.php
+index ca4f12eac276a4b8ed9ce5e161a0d3b57f7c10e9..9de74f69b884050868b92b5a907b0ac32047e62a 100644
+--- a/src/FlagCountManager.php
++++ b/src/FlagCountManager.php
+@@ -197,23 +197,34 @@ class FlagCountManager implements FlagCountManagerInterface, EventSubscriberInte
+    */
+   public function incrementFlagCounts(FlaggingEvent $event) {
+     $flagging = $event->getFlagging();
+-    $flag = $flagging->getFlag();
+-    $entity = $flagging->getFlaggable();
+ 
+-    if ($entity) {
+-      $this->connection->merge('flag_counts')
+-        ->keys([
+-          'flag_id' => $flag->id(),
+-          'entity_id' => $entity->id(),
+-          'entity_type' => $entity->getEntityTypeId(),
+-        ])
+-        ->fields([
+-          'last_updated' => $this->dateTime->getRequestTime(),
+-          'count' => 1,
+-        ])
+-        ->expression('count', 'count + :inc', [':inc' => 1])
+-        ->execute();
++    // Read identifiers from the flagging itself so the count still
++    // updates when the flag config or flaggable entity cannot be loaded
++    // (e.g. during a D7 migration or after a direct DB change).
++    $flag_id = $flagging->getFlagId();
++    $entity_type = $flagging->getFlaggableType();
++    $entity_id = $flagging->getFlaggableId();
++
++    if ($flag_id === NULL || $entity_type === NULL || $entity_id === NULL) {
++      return;
++    }
+ 
++    $this->connection->merge('flag_counts')
++      ->keys([
++        'flag_id' => $flag_id,
++        'entity_id' => $entity_id,
++        'entity_type' => $entity_type,
++      ])
++      ->fields([
++        'last_updated' => $this->dateTime->getRequestTime(),
++        'count' => 1,
++      ])
++      ->expression('count', 'count + :inc', [':inc' => 1])
++      ->execute();
++
++    $flag = $flagging->getFlag();
++    $entity = $flagging->getFlaggable();
++    if ($flag !== NULL && $entity !== NULL) {
+       $this->resetLoadedCounts($entity, $flag);
+     }
+   }
+diff --git a/tests/src/Kernel/FlagCountsTest.php b/tests/src/Kernel/FlagCountsTest.php
+index 80caa74e447cdf1db1161a98f658399d5fcac563..a0dd414c12ab4833ab1bf59d356b38435dfbab09 100644
+--- a/tests/src/Kernel/FlagCountsTest.php
++++ b/tests/src/Kernel/FlagCountsTest.php
+@@ -437,6 +437,57 @@ class FlagCountsTest extends FlagKernelTestBase {
+     $this->assertEmpty($flaggings_after, 'The node flaggings were removed when the user was deleted');
+   }
+ 
++  /**
++   * Tests increment when the flagging's flaggable can no longer be loaded.
++   *
++   * Regression test for #3336839: FlagCountManager::incrementFlagCounts()
++   * used to fatal with "Call to a member function id() on null" when the
++   * flaggable entity could not be loaded (e.g. during D7 → D9+ migration).
++   * The intermediate fix (comment #26 / MR!186) avoided the fatal but
++   * updated flag_counts rows without filtering on flag_id, which would
++   * corrupt counts for other flags on the same entity.
++   */
++  public function testIncrementCountsWithOrphanedFlaggable(): void {
++    // Seed counts for two flags on the same entity so cross-flag
++    // corruption would be visible.
++    $this->flagService->flag($this->flag, $this->node, $this->adminUser);
++    $this->flagService->flag($this->otherFlag, $this->node, $this->adminUser);
++
++    $flag_id = $this->flag->id();
++    $other_flag_id = $this->otherFlag->id();
++
++    // Build a flagging whose entity_id points at a node that does not
++    // exist — getFlaggable() will return NULL, reproducing the bug.
++    $orphan_entity_id = 99999;
++    $orphan = \Drupal::entityTypeManager()
++      ->getStorage('flagging')
++      ->create([
++        'flag_id' => $flag_id,
++        'entity_type' => 'node',
++        'entity_id' => $orphan_entity_id,
++        'uid' => $this->adminUser->id(),
++        'global' => 0,
++      ]);
++    // Must not fatal: postSave() dispatches ENTITY_FLAGGED which invokes
++    // incrementFlagCounts().
++    $orphan->save();
++
++    // The row for the orphan must be recorded against the correct flag.
++    $orphan_rows = \Drupal::database()->select('flag_counts', 'fc')
++      ->fields('fc')
++      ->condition('fc.entity_id', $orphan_entity_id)
++      ->execute()
++      ->fetchAll();
++    $this->assertCount(1, $orphan_rows);
++    $this->assertEquals($flag_id, $orphan_rows[0]->flag_id);
++    $this->assertEquals(1, $orphan_rows[0]->count);
++
++    // Counts for the real node must be untouched — no cross-flag leakage.
++    $node_counts = $this->flagCountService->getEntityFlagCounts($this->node);
++    $this->assertEquals(1, $node_counts[$flag_id]);
++    $this->assertEquals(1, $node_counts[$other_flag_id]);
++  }
++
+   /**
+    * Tests that the FlagCountManager service is autowired.
+    */

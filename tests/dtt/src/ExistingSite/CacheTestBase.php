@@ -88,6 +88,29 @@ abstract class CacheTestBase extends ExistingSiteBase {
   protected Client $anonClient;
 
   /**
+   * TEMPORARY diagnostics: context of the most recent saveEntity() call.
+   *
+   * @var array<string, mixed>
+   */
+  private array $lastSave = [];
+
+  /**
+   * TEMPORARY diagnostics: page-cache state captured before the last save.
+   */
+  private string $preSavePageCache = '';
+
+  /**
+   * TEMPORARY diagnostics: edge state of the last pre-save HIT (Age, colo).
+   */
+  private string $lastHitSample = '';
+
+  /**
+   * TEMPORARY diagnostics: per-process guards for one-time dumps/experiments.
+   */
+  private static bool $diagDumped = FALSE;
+  private static int $diagExperiments = 0;
+
+  /**
    * Suppress DTT's PHP watchdog failure checks.
    *
    * The automated_cron module emits Cron::processQueue() warnings on every
@@ -426,6 +449,7 @@ abstract class CacheTestBase extends ExistingSiteBase {
       try {
         $response = $this->anonGet($path);
         $status   = $this->getCacheStatus($response);
+        $this->lastHitSample = $this->diagFormatSample($this->diagSample($response, $status, microtime(TRUE)));
         $this->assertSame('HIT', $status,
           "Expected cache HIT on anonymous request to {$path}, got: {$status}");
         return;
@@ -519,11 +543,17 @@ abstract class CacheTestBase extends ExistingSiteBase {
   protected function assertAnonymousCacheMiss(string $path): void {
     $status = '';
     $maxAttempts = 45;
+    $samples = [];
+    $startedAt = microtime(TRUE);
+    $lastResponse = NULL;
     for ($attempt = 0; $attempt <= $maxAttempts; $attempt++) {
       try {
         $response = $this->anonGet($path);
+        $lastResponse = $response;
         $status = $this->getCacheStatus($response);
+        $samples[] = $this->diagSample($response, $status, $startedAt);
         if ($status === 'MISS') {
+          $this->diagLog("{$path} MISS after " . count($samples) . ' poll(s), ' . $this->diagElapsed($startedAt) . 's; ' . $this->diagSummarizeSamples($samples) . '; pre-save HIT ' . ($this->lastHitSample ?: '-') . '; ' . $this->diagSaveContext() . '; page-cache before save: ' . ($this->preSavePageCache ?: '-'));
           return;
         }
       }
@@ -545,8 +575,11 @@ abstract class CacheTestBase extends ExistingSiteBase {
         sleep(1);
       }
     }
+    $diagnostics = $this->diagFailureReport($path, $lastResponse, $samples, $startedAt);
+    $diagnostics .= "\n  " . $this->diagRunExperiments($path);
+    $this->diagLog("{$path} NO MISS. {$diagnostics}");
     $this->assertSame('MISS', $status,
-      "Expected cache MISS on anonymous request to {$path}, got: {$status}");
+      "Expected cache MISS on anonymous request to {$path}, got: {$status}\n[cache-diag] {$diagnostics}");
   }
 
   /**
@@ -736,10 +769,49 @@ abstract class CacheTestBase extends ExistingSiteBase {
    * assertions reflect actual BAN dispatch rather than an absence of dispatch.
    */
   protected function saveEntity(EntityInterface $entity): void {
+    $this->diagDumpEnvironmentOnce();
+    $tags = $this->diagEntityTags($entity);
+    $savedAt = microtime(TRUE);
     $entity->save();
+    $ban = 'n/a (no pantheon_clear_edge_keys_shutdown)';
+    $phpErrors = [];
     if (function_exists('pantheon_clear_edge_keys_shutdown')) {
-      pantheon_clear_edge_keys_shutdown();
+      // The CI wrapper runs with error_reporting(E_ERROR), which hides warnings
+      // from a failed BAN HTTP call; capture them so a silent failure shows up.
+      set_error_handler(static function (int $errno, string $errstr) use (&$phpErrors): bool {
+        $phpErrors[] = $errstr;
+        return FALSE;
+      });
+      $banStarted = microtime(TRUE);
+      try {
+        $result = pantheon_clear_edge_keys_shutdown();
+        $ban = 'returned ' . substr(var_export($result, TRUE), 0, 200);
+      }
+      catch (\Throwable $e) {
+        $ban = 'threw ' . get_class($e) . ': ' . $e->getMessage();
+        throw $e;
+      }
+      finally {
+        restore_error_handler();
+        $ban .= sprintf(' in %.2fs', microtime(TRUE) - $banStarted);
+        if ($phpErrors) {
+          $ban .= ' php-errors=[' . substr(implode(' | ', $phpErrors), 0, 300) . ']';
+        }
+        $this->lastSave = [
+          'label' => $entity->getEntityTypeId() . ':' . $entity->id(),
+          'tags' => $tags,
+          'at' => $savedAt,
+          'ban' => $ban,
+        ];
+      }
+      return;
     }
+    $this->lastSave = [
+      'label' => $entity->getEntityTypeId() . ':' . $entity->id(),
+      'tags' => $tags,
+      'at' => $savedAt,
+      'ban' => $ban,
+    ];
   }
 
   /**
@@ -752,9 +824,281 @@ abstract class CacheTestBase extends ExistingSiteBase {
   protected function assertCacheMissOnSave(string $path, EntityInterface $entity): void {
     $this->warmCache($path);
     $this->assertAnonymousCacheHit($path);
+    $this->preSavePageCache = $this->describePageCache($path, $this->diagEntityTags($entity));
     $this->saveEntity($entity);
     $this->assertAnonymousCacheMiss($path);
     $this->assertAnonymousCacheHit($path);
+  }
+
+  // ---------------------------------------------------------------------------
+  // TEMPORARY diagnostics for intermittent CDN invalidation failures.
+  //
+  // These only observe; they never change which assertions run or their
+  // outcome. They exist to tell apart (a) Drupal not invalidating its own page
+  // cache / page not carrying the entity's tags, (b) the BAN call failing
+  // silently, (c) the BAN being accepted but never applied by the CDN, and
+  // (d) a MISS that was refilled before we could observe it. Remove once the
+  // cause of the flakiness is known.
+  // ---------------------------------------------------------------------------
+
+  private function diagLog(string $message): void {
+    if (defined('STDERR')) {
+      fwrite(STDERR, '[cache-diag ' . gmdate('H:i:s') . "Z] {$message}\n");
+    }
+  }
+
+  private function diagElapsed(float $since): string {
+    return number_format(microtime(TRUE) - $since, 1, '.', '');
+  }
+
+  /**
+   * Returns the tags saving $entity invalidates, or [] on failure.
+   *
+   * Mirrors EntityBase::invalidateTagsOnSave(): the entity's own tags plus the
+   * entity-type and bundle list tags (a protected method, hence reflection).
+   */
+  private function diagEntityTags(EntityInterface $entity): array {
+    try {
+      $tags = $entity->getCacheTagsToInvalidate();
+      try {
+        $tags = array_merge($tags, (new \ReflectionMethod($entity, 'getListCacheTagsToInvalidate'))->invoke($entity));
+      }
+      catch (\Throwable) {
+        // No list tags available; the entity's own tags are still reported.
+      }
+      return array_values(array_unique($tags));
+    }
+    catch (\Throwable) {
+      return [];
+    }
+  }
+
+  /**
+   * One poll's observable CDN state.
+   */
+  private function diagSample(ResponseInterface $response, string $status, float $startedAt): array {
+    $rayParts = explode('-', $response->getHeaderLine('cf-ray'));
+    return [
+      't' => $this->diagElapsed($startedAt),
+      'status' => $status,
+      'age' => $response->getHeaderLine('Age'),
+      'colo' => count($rayParts) > 1 ? end($rayParts) : '',
+    ];
+  }
+
+  private function diagFormatSample(array $sample): string {
+    return sprintf('{t=%ss %s age=%s colo=%s}', $sample['t'], $sample['status'], $sample['age'] === '' ? '-' : $sample['age'], $sample['colo'] ?: '-');
+  }
+
+  private function diagSummarizeSamples(array $samples): string {
+    if (!$samples) {
+      return 'no samples';
+    }
+    $colos = array_values(array_unique(array_filter(array_column($samples, 'colo'))));
+    return sprintf('first=%s last=%s colos=[%s]',
+      $this->diagFormatSample(reset($samples)),
+      $this->diagFormatSample(end($samples)),
+      implode(',', $colos));
+  }
+
+  private function diagSaveContext(): string {
+    if (!$this->lastSave) {
+      return 'no saveEntity() context (non-entity-save trigger)';
+    }
+    $tags = $this->lastSave['tags'];
+    return sprintf('saved %s %.1fs ago; invalidates %d tag(s) [%s%s]; BAN %s',
+      $this->lastSave['label'],
+      microtime(TRUE) - $this->lastSave['at'],
+      count($tags),
+      implode(', ', array_slice($tags, 0, 8)),
+      count($tags) > 8 ? ', ...' : '',
+      $this->lastSave['ban']);
+  }
+
+  /**
+   * Describes Drupal's own page cache entry for $path (Redis, not the CDN).
+   *
+   * If Drupal's entry is invalid/gone after the save but the CDN still serves
+   * a HIT, the BAN is the problem. If it is still valid, Drupal did not
+   * invalidate it.
+   */
+  private function describePageCache(string $path, array $watchTags): string {
+    try {
+      $bin = \Drupal::cache('page');
+      $base = rtrim((string) getenv('DTT_BASE_URL'), '/') . $path;
+      $tried = [$base . ':', $base . ':html', $base];
+      foreach ($tried as $cid) {
+        $entry = $bin->get($cid, TRUE);
+        if ($entry === FALSE) {
+          continue;
+        }
+        $valid = $bin->get($cid) !== FALSE;
+        if (!isset($entry->tags)) {
+          return sprintf('page-cache entry found valid=%s tags=n/a', $valid ? 'yes' : 'NO');
+        }
+        $entryTags = (array) $entry->tags;
+        // pantheon_advanced_page_cache emits *_list tags as *_emit_list in the
+        // Surrogate-Key header unless override_list_tags is explicitly FALSE,
+        // so a BAN for "node_list" cannot match a page that only has that
+        // list tag. Only the renamed set is what the CDN can purge by.
+        $override = \Drupal::config('pantheon_advanced_page_cache.settings')->get('override_list_tags') !== FALSE;
+        $emitted = $override ? array_map(static fn(string $tag): string => str_replace('_list', '_emit_list', $tag), $entryTags) : $entryTags;
+        $surrogateBytes = strlen(implode(' ', $emitted));
+        return sprintf('page-cache entry found valid=%s tags=%d surrogateKeyBytes=%d%s rawOverlap=[%s] CDN-MATCHABLE overlap=[%s]',
+          $valid ? 'yes' : 'NO',
+          count($entryTags),
+          $surrogateBytes,
+          $surrogateBytes > 25000 ? ' (EXCEEDS 25000 limit: trailing tags dropped from Surrogate-Key)' : '',
+          implode(', ', array_slice(array_intersect($watchTags, $entryTags), 0, 8)),
+          implode(', ', array_slice(array_intersect($watchTags, $emitted), 0, 8)) ?: 'NONE');
+      }
+      return 'page-cache entry NOT found';
+    }
+    catch (\Throwable $e) {
+      return 'page-cache check failed: ' . $e->getMessage();
+    }
+  }
+
+  private function diagFailureReport(string $path, ?ResponseInterface $last, array $samples, float $startedAt): string {
+    $parts = [];
+    $parts[] = sprintf('polled %d time(s) over %ss; %s', count($samples), $this->diagElapsed($startedAt), $this->diagSummarizeSamples($samples));
+    $parts[] = $this->diagSaveContext();
+    if ($last) {
+      $headers = [];
+      foreach ($last->getHeaders() as $name => $values) {
+        $headers[] = $name . '=' . substr(implode(', ', $values), 0, 160);
+      }
+      $parts[] = 'last response headers: ' . implode(' | ', $headers);
+      $age = $last->getHeaderLine('Age');
+      if ($age !== '' && ctype_digit($age) && $this->lastSave) {
+        $sinceSave = microtime(TRUE) - $this->lastSave['at'];
+        $parts[] = sprintf('Age=%s vs %.0fs since save: %s', $age, $sinceSave,
+          (int) $age > $sinceSave + 2 ? 'cached copy PREDATES the save (never purged)' : 'copy is newer than the save (purged then refilled)');
+      }
+    }
+    $parts[] = 'last pre-save HIT: ' . ($this->lastHitSample ?: 'not captured');
+    $parts[] = 'page-cache before save: ' . ($this->preSavePageCache ?: 'not captured');
+    $parts[] = 'page-cache now: ' . $this->describePageCache($path, $this->lastSave['tags'] ?? []);
+    return implode("\n  ", $parts);
+  }
+
+  /**
+   * Records that a non-saveEntity() action (e.g. a UI click) is about to
+   * trigger invalidation, so the miss check has the same context.
+   *
+   * The BAN for these is dispatched by the web request, not this process, so
+   * it is not observable here; the tags are what that request invalidates.
+   */
+  protected function diagMarkAction(string $label, string $path, array $tags, bool $capturePageCache = TRUE): void {
+    $this->diagDumpEnvironmentOnce();
+    if ($capturePageCache) {
+      $this->preSavePageCache = $this->describePageCache($path, $tags);
+    }
+    $this->lastSave = [
+      'label' => $label,
+      'tags' => $tags,
+      'at' => microtime(TRUE),
+      'ban' => 'dispatched by the web request (not observable from the test process)',
+    ];
+  }
+
+  /**
+   * Captures Drupal's page-cache state for $path before an action whose setup
+   * (logins, form loads) could itself invalidate entries.
+   */
+  protected function diagCapturePageCache(string $path, array $tags): void {
+    $this->preSavePageCache = $this->describePageCache($path, $tags);
+  }
+
+  /**
+   * Logs, once per PHP process, how BANs are configured and dispatched.
+   *
+   * The Pantheon BAN functions are provided by the platform, not this repo, so
+   * dump their source to see the endpoint, error handling and retries.
+   */
+  private function diagDumpEnvironmentOnce(): void {
+    if (self::$diagDumped) {
+      return;
+    }
+    self::$diagDumped = TRUE;
+    try {
+      $config = \Drupal::config('pantheon_advanced_page_cache.settings');
+      $this->diagLog(sprintf('env: PANTHEON_ENVIRONMENT=%s PANTHEON_INFRASTRUCTURE_ENVIRONMENT=%s override_list_tags=%s surrogate_key_header_limit=%s php=%s',
+        getenv('PANTHEON_ENVIRONMENT') ?: '-',
+        getenv('PANTHEON_INFRASTRUCTURE_ENVIRONMENT') ?: '-',
+        var_export($config->get('override_list_tags'), TRUE),
+        var_export($config->get('surrogate_key_header_limit'), TRUE),
+        PHP_VERSION));
+      foreach (['pantheon_clear_edge_keys', 'pantheon_clear_edge_keys_shutdown', 'pantheon_clear_edge_keys_batch'] as $function) {
+        if (!function_exists($function)) {
+          $this->diagLog("{$function}: not defined");
+          continue;
+        }
+        $reflection = new \ReflectionFunction($function);
+        $lines = file((string) $reflection->getFileName()) ?: [];
+        $source = implode('', array_slice($lines, $reflection->getStartLine() - 1, $reflection->getEndLine() - $reflection->getStartLine() + 1));
+        $this->diagLog(sprintf("%s defined in %s lines %d-%d:\n%s", $function, $reflection->getFileName(), $reflection->getStartLine(), $reflection->getEndLine(), substr($source, 0, 4000)));
+      }
+    }
+    catch (\Throwable $e) {
+      $this->diagLog('environment dump failed: ' . $e->getMessage());
+    }
+  }
+
+  /**
+   * Polls for a MISS for up to $seconds; returns seconds until MISS, or NULL.
+   */
+  private function diagPollForMiss(string $path, int $seconds): ?float {
+    $startedAt = microtime(TRUE);
+    for ($i = 0; $i < $seconds; $i++) {
+      try {
+        if ($this->getCacheStatus($this->anonGet($path)) === 'MISS') {
+          return microtime(TRUE) - $startedAt;
+        }
+      }
+      catch (\Throwable $e) {
+        // Keep polling; a transient error is not the signal being measured.
+      }
+      sleep(1);
+    }
+    return NULL;
+  }
+
+  /**
+   * After a failed miss check, separates a delayed BAN from a lost one.
+   *
+   * Phase 1 waits passively another 30s. If still HIT, phase 2 re-sends the
+   * same tags and waits 30s more. Capped per process so a badly broken run
+   * cannot approach Pantheon's per-chunk SSH timeout. The assertion still
+   * fails regardless; this only adds evidence.
+   */
+  private function diagRunExperiments(string $path): string {
+    if (self::$diagExperiments >= 2) {
+      return 'experiments skipped (per-process cap reached)';
+    }
+    self::$diagExperiments++;
+    $seen = $this->diagPollForMiss($path, 30);
+    if ($seen !== NULL) {
+      return sprintf('EXPERIMENT passive: MISS appeared %.0fs after the normal window => BAN was DELAYED, not lost', $seen);
+    }
+    $result = 'EXPERIMENT passive: still HIT after a further 30s';
+    $tags = $this->lastSave['tags'] ?? [];
+    if (!$tags || !function_exists('pantheon_clear_edge_keys')) {
+      return $result . '; resend not possible (no tags or no Pantheon BAN function)';
+    }
+    try {
+      pantheon_clear_edge_keys($tags);
+      if (function_exists('pantheon_clear_edge_keys_shutdown')) {
+        pantheon_clear_edge_keys_shutdown();
+      }
+    }
+    catch (\Throwable $e) {
+      return $result . '; resend threw ' . get_class($e) . ': ' . $e->getMessage();
+    }
+    $seen = $this->diagPollForMiss($path, 30);
+    return $result . ($seen !== NULL
+      ? sprintf('; after RE-SENDING the BAN a MISS appeared in %.0fs => original BAN was LOST/IGNORED', $seen)
+      : '; still HIT 30s after RE-SENDING the BAN => BAN path not purging this page at all');
   }
 
   // ---------------------------------------------------------------------------

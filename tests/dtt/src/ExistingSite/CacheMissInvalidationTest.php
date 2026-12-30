@@ -94,6 +94,7 @@ class CacheMissInvalidationTest extends CacheTestBase {
 
       $this->warmCache('/');
       $this->assertAnonymousCacheHit('/');
+      $this->diagCapturePageCache('/', ['views:homepage_hero']);
 
       // This test exercises the production UI path — clicking the "Add to queue"
       // link on the node entityqueue tab. A real authenticated web request is
@@ -111,6 +112,7 @@ class CacheMissInvalidationTest extends CacheTestBase {
         'a[href*="/homepage_hero/homepage_hero/' . $node->id() . '/add-item"]'
       );
       $this->assertNotNull($addLink, 'Add to queue link not found on the node entityqueue tab.');
+      $this->diagMarkAction('homepage hero add-item (UI)', '/', ['views:homepage_hero'], FALSE);
       $addLink->click();
 
       $this->drupalLogout();
@@ -336,10 +338,12 @@ class CacheMissInvalidationTest extends CacheTestBase {
     $path = '/legislation/laws';
     $this->warmCache($path);
     $this->assertAnonymousCacheHit($path);
+    $this->diagCapturePageCache($path, ['nys_openleg:laws']);
 
     $adminUser = $this->createUser([], NULL, TRUE);
     $this->drupalLogin($adminUser);
     $this->visit('/admin/config/nys_openleg_api/browsing');
+    $this->diagMarkAction('OpenLeg flush button (UI)', $path, ['nys_openleg:laws'], FALSE);
     $this->getSession()->getPage()->pressButton('Flush Law Cache');
     $this->drupalLogout();
 
